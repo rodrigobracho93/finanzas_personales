@@ -28,9 +28,6 @@ describe("perfil", () => {
     const conNotas = emptyBudget();
     conNotas.profile.notes = "Ahorrar para la casa";
     expect(needsOnboarding(conNotas)).toBe(false);
-    const conTipoManual = emptyBudget();
-    conTipoManual.exchangeAuto = false;
-    expect(needsOnboarding(conTipoManual)).toBe(false);
   });
 
   it("acepta los tres perfiles y rechaza otros", () => {

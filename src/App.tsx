@@ -8,9 +8,9 @@ import { StoreProvider, useStore, type SaveStatus } from "@/store";
 import { AuthProvider, useAuth } from "@/auth";
 import { AuthScreen } from "@/components/AuthScreen";
 import { useThemePref, type ThemePref } from "@/theme";
-import { baseCurrency, needsOnboarding, secondaryCurrency, totals, toDisplay } from "@/shared/calc";
+import { needsOnboarding, totals, toDisplay } from "@/shared/calc";
 import { ProfileOnboarding } from "@/components/ProfileOnboarding";
-import { currencySymbol, money } from "@/shared/format";
+import { money } from "@/shared/format";
 import { Resumen } from "@/pages/Resumen";
 import { Presupuesto } from "@/pages/Presupuesto";
 import { Gastos } from "@/pages/Gastos";
@@ -102,11 +102,8 @@ function Shell() {
   if (needsOnboarding(budget)) return <ProfileOnboarding />;
 
   const t = totals(budget);
-  const baseCur = baseCurrency(budget);
-  const secCur = secondaryCurrency(baseCur);
-  const activeCur = view.currency === baseCur || view.currency === secCur ? view.currency : baseCur;
   const periodLabel = view.period === "monthly" ? "mensual" : "quincenal";
-  const balanceText = money(toDisplay(t.balance, view.period, activeCur, budget.exchangeRate, baseCur), activeCur);
+  const balanceText = money(toDisplay(t.balance, view.period, "PYG", 1, "PYG"), "PYG");
   const assignedPct = t.net > 0 ? Math.round((t.spent / t.net) * 100) : 0;
   const who = budget.profile.name.trim() || "Tu perfil";
 
@@ -148,7 +145,12 @@ function Shell() {
             className="relative z-30 flex items-center gap-2 rounded-[22px] bg-muted/65 p-2.5 backdrop-blur-[3px] sm:gap-3 sm:rounded-[26px] sm:px-4 sm:py-3"
           >
             <Seg id="fy-period" label="Periodo" value={view.period} onChange={(period) => setView({ period })} options={[{ id: "monthly", label: "Mensual" }, { id: "biweekly", label: "Quincenal" }]} />
-            <Seg id="fy-cur" label="Moneda" value={activeCur} onChange={(currency) => setView({ currency })} options={[{ id: baseCur, label: currencySymbol(baseCur) }, { id: secCur, label: currencySymbol(secCur) }]} />
+            <span
+              title="Todos los montos están en guaraníes (Gs)"
+              className="num inline-flex h-11 items-center rounded-full bg-card px-3 text-sm font-semibold text-[var(--fy-text)] shadow-[inset_0_0_0_1px_var(--border)] sm:h-12 sm:px-3.5"
+            >
+              Gs
+            </span>
             <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
               <SaveBadge status={status} />
               <motion.button

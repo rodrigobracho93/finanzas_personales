@@ -73,15 +73,14 @@ describe("patrimonio y cobertura", () => {
     expect(hasAssets(netWorth(b))).toBe(true);
   });
 
-  it("suma ahorros en ambas monedas, activos y resta deudas", () => {
+  it("suma ahorros en guaraníes (ignora montos antiguos en dólares), activos y resta deudas", () => {
     const b = emptyBudget();
-    b.exchangeRate = 500;
     b.accounts = [{ id: "a", name: "SOS", bank: "", crc: 100_000, usd: 100 }];
     b.assets = [{ id: "v", kind: "vehicle", name: "Auto", value: 2_000_000 }];
     b.debts = [{ id: "d", name: "", payment: 0, rate: 0, balance: 300_000 }];
     const n = netWorth(b);
-    expect(n.savings).toBe(150_000);
-    expect(n.total).toBe(150_000 + 2_000_000 - 300_000);
+    expect(n.savings).toBe(100_000);
+    expect(n.total).toBe(100_000 + 2_000_000 - 300_000);
   });
   it("cobertura en meses de gastos obligatorios", () => {
     const b = emptyBudget();
@@ -94,18 +93,17 @@ describe("patrimonio y cobertura", () => {
   it("separa dinero disponible y ahorro: ambos suman al patrimonio, solo ahorro al colchón", async () => {
     const { budgetSchema } = await import("./schema");
     const b = emptyBudget();
-    b.exchangeRate = 500;
     b.essentials = [{ id: "e", name: "Vivienda", monthly: 100_000 }];
     b.accounts = [
-      { id: "c1", kind: "available", name: "Planilla", bank: "BAC", crc: 200_000, usd: 100 }, // 250.000
-      { id: "c2", kind: "savings", name: "SOS", bank: "BN", crc: 300_000, usd: 0 }, // 300.000
+      { id: "c1", kind: "available", name: "Planilla", bank: "Banco", crc: 200_000, usd: 100 }, // 200.000 (se ignora usd)
+      { id: "c2", kind: "savings", name: "SOS", bank: "Cooperativa", crc: 300_000, usd: 0 }, // 300.000
       { id: "c3", name: "Cuenta vieja", bank: "", crc: 100_000, usd: 0 }, // sin kind → ahorro (100.000)
     ];
     const n = netWorth(b);
-    expect(n.available).toBe(250_000);
+    expect(n.available).toBe(200_000);
     expect(n.savings).toBe(400_000);
-    expect(n.liquid).toBe(650_000);
-    expect(n.total).toBe(650_000);
+    expect(n.liquid).toBe(600_000);
+    expect(n.total).toBe(600_000);
     expect(hasAssets(n)).toBe(true);
     // Solo los 400.000 de ahorro cuentan para el colchón (400.000 / 100.000 = 4 meses)
     expect(emergencyCoverage(b)).toBe(4);
@@ -125,33 +123,23 @@ describe("patrimonio y cobertura", () => {
 });
 
 describe("conversión de visualización", () => {
-  it("ida y vuelta es consistente", () => {
-    const shown = toDisplay(600_000, "biweekly", "USD", 500);
-    expect(shown).toBe(600);
-    expect(fromDisplay(shown, "biweekly", "USD", 500)).toBe(600_000);
+  it("ida y vuelta es consistente en guaraníes", () => {
+    const shown = toDisplay(600_000, "biweekly", "PYG", 1, "PYG");
+    expect(shown).toBe(300_000);
+    expect(fromDisplay(shown, "biweekly", "PYG", 1, "PYG")).toBe(600_000);
   });
 
-  it("calcula montos en guaraníes (PYG) y su equivalencia en dólares", () => {
-    // 7.300.000 Gs con un tipo de cambio de 7.300 Gs por US$1
-    expect(toDisplay(7_300_000, "monthly", "PYG", 7300, "PYG")).toBe(7_300_000);
-    expect(toDisplay(7_300_000, "monthly", "USD", 7300, "PYG")).toBe(1000);
-    expect(toDisplay(7_300_000, "biweekly", "PYG", 7300, "PYG")).toBe(3_650_000);
-    expect(fromDisplay(1000, "monthly", "USD", 7300, "PYG")).toBe(7_300_000);
-    expect(fromDisplay(250, "biweekly", "USD", 7300, "PYG")).toBe(3_650_000);
-  });
-
-  it("acepta PYG como moneda principal y suma cuentas bimoneda al patrimonio", async () => {
+  it("un presupuesto nuevo trabaja en guaraníes (PYG) y calcula el patrimonio solo en Gs", async () => {
     const { budgetSchema } = await import("./schema");
     const b = emptyBudget();
-    b.baseCurrency = "PYG";
-    b.exchangeRate = 7300;
+    expect(b.baseCurrency).toBe("PYG");
     b.accounts = [{ id: "a", kind: "available", name: "Caja", bank: "", crc: 7_300_000, usd: 100 }];
     b.assets = [{ id: "x", kind: "investment", name: "", value: 1_000_000 }];
     b.debts = [{ id: "d", name: "", payment: 0, rate: 0, balance: 300_000 }];
     expect(budgetSchema.safeParse(b).success).toBe(true);
     const n = netWorth(b);
-    expect(n.available).toBe(7_300_000 + 100 * 7300);
-    expect(n.total).toBe(8_030_000 + 1_000_000 - 300_000);
+    expect(n.available).toBe(7_300_000);
+    expect(n.total).toBe(7_300_000 + 1_000_000 - 300_000);
   });
 });
 
@@ -247,7 +235,7 @@ describe("casos borde de pagos (revisión)", () => {
     expect(removePayment(d, "p").balance).toBe(500_000);
   });
 
-  it("a menos de ₡1 del total se toma como pago total", () => {
+  it("a menos de Gs 1 del total se toma como pago total", () => {
     const pv = previewPayment(card(), 514_999.4, "2026-12-05");
     expect(pv.amount).toBe(515_000);
     expect(pv.balance).toBe(0);
@@ -315,22 +303,21 @@ describe("días de cobro (nextPayday)", () => {
 });
 
 describe("tarjetas de crédito", () => {
-  it("calcula saldo bimoneda, límite, disponible y uso", async () => {
+  it("calcula saldo en guaraníes, límite, disponible y uso (ignora montos antiguos en dólares)", async () => {
     const { budgetSchema } = await import("./schema");
     const b = emptyBudget();
-    b.exchangeRate = 500;
     b.accounts = [{ id: "a1", kind: "available", name: "Banco", bank: "", crc: 1_000_000, usd: 0 }];
     b.debts = [
-      { id: "tc", kind: "card", name: "Visa BAC", balance: 150_000, balanceUsd: 100, creditLimit: 1_000_000, cutoffDay: 10, dueDay: 25, payInFull: true, payment: 50_000, rate: 36 },
+      { id: "tc", kind: "card", name: "Visa", balance: 150_000, balanceUsd: 100, creditLimit: 1_000_000, cutoffDay: 10, dueDay: 25, payInFull: true, payment: 50_000, rate: 36 },
     ];
-    expect(debtBalance(b.debts[0]!, 500)).toBe(200_000);
-    const cm = cardMetrics(b.debts[0]!, 500);
-    expect(cm.used).toBe(200_000);
-    expect(cm.available).toBe(800_000);
-    expect(cm.utilization).toBeCloseTo(0.2);
+    expect(debtBalance(b.debts[0]!)).toBe(150_000);
+    const cm = cardMetrics(b.debts[0]!);
+    expect(cm.used).toBe(150_000);
+    expect(cm.available).toBe(850_000);
+    expect(cm.utilization).toBeCloseTo(0.15);
     // Pago de contado: resta del patrimonio, no suma a cuotas mensuales y no dispara aviso de sin pago
-    expect(netWorth(b).debts).toBe(200_000);
-    expect(netWorth(b).total).toBe(800_000);
+    expect(netWorth(b).debts).toBe(150_000);
+    expect(netWorth(b).total).toBe(850_000);
     expect(totals(b).debts).toBe(0);
     expect(debtsWithoutPayment(b)).toEqual([]);
     expect(budgetSchema.safeParse(b).success).toBe(true);
@@ -338,25 +325,23 @@ describe("tarjetas de crédito", () => {
 
   it("una tarjeta rotativa (no de contado) sí entra en cuotas y en aviso si falta pago mensual", () => {
     const b = emptyBudget();
-    b.exchangeRate = 500;
-    b.debts = [{ id: "tc", kind: "card", name: "Mastercard", balance: 0, balanceUsd: 200, creditLimit: 500_000, payInFull: false, payment: 0, rate: 30 }];
+    b.debts = [{ id: "tc", kind: "card", name: "Mastercard", balance: 200_000, balanceUsd: 0, creditLimit: 500_000, payInFull: false, payment: 0, rate: 30 }];
     expect(debtsWithoutPayment(b).map((d) => d.id)).toEqual(["tc"]);
     b.debts[0]!.payment = 25_000;
     expect(totals(b).debts).toBe(25_000);
     expect(debtsWithoutPayment(b)).toEqual([]);
   });
 
-  it("monthSpending excluye tarjetas de contado y applyPayment descuenta también saldo en dólares", () => {
+  it("monthSpending excluye tarjetas de contado y applyPayment descuenta el saldo en guaraníes", () => {
     const b = emptyBudget();
-    b.exchangeRate = 500;
     b.debts = [
       { id: "tc1", kind: "card", name: "De contado", balance: 100_000, balanceUsd: 0, payInFull: true, payment: 40_000, rate: 0 },
-      { id: "tc2", kind: "card", name: "Rotativa USD", balance: 20_000, balanceUsd: 100, payInFull: false, payment: 30_000, rate: 0 },
+      { id: "tc2", kind: "card", name: "Rotativa", balance: 70_000, balanceUsd: 100, payInFull: false, payment: 30_000, rate: 0 },
     ];
     expect(monthSpending(b, "2026-12").debtBudget).toBe(30_000);
-    // Pago de ₡45.000 sobre ₡20.000 + US$100 (₡70.000 total) → ₡0 y US$50
-    const updated = applyPayment(b.debts[1]!, 45_000, "2026-12-15", "p1", 500);
-    expect(updated.balance).toBe(0);
-    expect(updated.balanceUsd).toBe(50);
+    // Pago de Gs. 45.000 sobre un saldo de Gs. 70.000 → quedan Gs. 25.000
+    const updated = applyPayment(b.debts[1]!, 45_000, "2026-12-15", "p1");
+    expect(updated.balance).toBe(25_000);
+    expect(debtBalance(updated)).toBe(25_000);
   });
 });

@@ -65,7 +65,7 @@ export function Deudas() {
         )}
         <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
           <li>
-            <strong className="font-medium text-foreground">Tarjetas de crédito:</strong> anota tu saldo en {currencyName(baseCur)} y dólares, tu límite y fechas de corte/pago. Si la pagas de contado cada mes, marca esa opción para no duplicar gastos en tu presupuesto.
+            <strong className="font-medium text-foreground">Tarjetas de crédito:</strong> anota tu saldo en {currencyName(baseCur)}, tu límite y fechas de corte/pago. Si la pagas de contado cada mes, marca esa opción para no duplicar gastos en tu presupuesto.
           </li>
           <li>
             <strong className="font-medium text-foreground">Préstamos o saldo a cuotas:</strong> anota lo que debes hoy, lo que pagas al mes y la tasa anual para calcular en cuánto tiempo sales de ella.
@@ -107,14 +107,10 @@ export function Deudas() {
 
               {isCard ? (
                 <>
-                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <label className="block text-xs font-medium text-muted-foreground">
                       Saldo en {currencyName(baseCur)}
                       <NumberField className="mt-1" label={`Saldo en ${currencyName(baseCur)}`} prefix={currencySymbol(baseCur)} value={d.balance} onChange={(v) => patch(d.id, { balance: v })} />
-                    </label>
-                    <label className="block text-xs font-medium text-muted-foreground">
-                      Saldo en dólares
-                      <NumberField className="mt-1" label="Saldo en dólares" prefix="$" value={d.balanceUsd ?? 0} onChange={(v) => patch(d.id, { balanceUsd: v })} />
                     </label>
                     <label className="block text-xs font-medium text-muted-foreground">
                       Límite de crédito

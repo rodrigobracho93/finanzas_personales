@@ -87,10 +87,14 @@ export function Ahorros() {
                     />
                     <DeleteButton label={`Quitar ${a.name || "cuenta"}`} onClick={() => update((x) => ({ ...x, accounts: x.accounts.filter((i) => i.id !== a.id) }))} />
                   </div>
-                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <TextField label="Banco o lugar" placeholder={kind === "available" ? "Banco, SINPE o efectivo" : "Banco"} value={a.bank} onChange={(v) => patchAcc(a.id, { bank: v })} />
+                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <TextField
+                      label="Banco o lugar"
+                      placeholder={kind === "available" ? "Banco, transferencia o efectivo" : "Banco o cooperativa"}
+                      value={a.bank}
+                      onChange={(v) => patchAcc(a.id, { bank: v })}
+                    />
                     <NumberField label={`Monto en ${currencyName(baseCur)}`} prefix={currencySymbol(baseCur)} value={a.crc} onChange={(v) => patchAcc(a.id, { crc: v })} />
-                    <NumberField label="Monto en dólares" prefix="$" value={a.usd} onChange={(v) => patchAcc(a.id, { usd: v })} />
                   </div>
                 </li>
               );

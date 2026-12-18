@@ -3,21 +3,11 @@ import { MAX_EXPENSES, MAX_INCOMES, MAX_PAYMENTS, type Account, type AccountKind
 export type Period = "monthly" | "biweekly";
 export type Currency = BaseCurrency;
 
-export const baseCurrency = (b: Pick<Budget, "baseCurrency">): BaseCurrency => b.baseCurrency ?? "CRC";
-export const secondaryCurrency = (base: BaseCurrency): BaseCurrency => (base === "USD" ? "EUR" : "USD");
+/** La app trabaja en guaraníes paraguayos (PYG). Presupuestos antiguos sin moneda se interpretan en Gs. */
+export const baseCurrency = (b: Pick<Budget, "baseCurrency">): BaseCurrency => b.baseCurrency ?? "PYG";
 
-/** Tipo de cambio orientativo al elegir una moneda principal (moneda principal por 1 USD; si es USD, USD por 1 EUR). */
-export const DEFAULT_EXCHANGE_RATES: Record<BaseCurrency, number> = {
-  CRC: 445,
-  USD: 1.17,
-  EUR: 0.85,
-  MXN: 18.5,
-  COP: 4000,
-  CLP: 950,
-  PEN: 3.7,
-  ARS: 1500,
-  PYG: 7300,
-};
+/** La app es de una sola moneda (Gs); se conserva la función por compatibilidad. */
+export const secondaryCurrency = (base: BaseCurrency): BaseCurrency => base;
 
 export const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 const sumItems = (xs: readonly Item[]) => sum(xs.map((x) => x.monthly));
@@ -34,15 +24,14 @@ export interface Totals {
 }
 
 /**
- * Todos los importes están en colones y por mes. Para independiente o mixto, los extras
+ * Todos los importes están en guaraníes (Gs) y por mes. Para independiente o mixto, los extras
  * salen de los ingresos variables registrados (ver `variableIncome`).
  */
 /** Tipo de deuda: las anteriores sin `kind` cuentan como préstamo/deuda general. */
 export const debtKind = (d: Pick<Debt, "kind">): DebtKind => d.kind ?? "loan";
 
-/** Saldo total de una deuda o tarjeta en colones (suma `balance` en ₡ + `balanceUsd` convertido). */
-export const debtBalance = (d: Pick<Debt, "balance" | "balanceUsd">, exchangeRate: number): number =>
-  round2(d.balance + (d.balanceUsd ?? 0) * exchangeRate);
+/** Saldo total de una deuda o tarjeta en guaraníes. Los campos en dólares de versiones anteriores se ignoran. */
+export const debtBalance = (d: Pick<Debt, "balance">, _exchangeRate = 1): number => round2(d.balance);
 
 export interface CardMetrics {
   used: number;
@@ -53,8 +42,8 @@ export interface CardMetrics {
   utilization: number | null;
 }
 
-/** Uso y crédito disponible de una tarjeta en colones. */
-export function cardMetrics(d: Pick<Debt, "balance" | "balanceUsd" | "creditLimit">, exchangeRate: number): CardMetrics {
+/** Uso y crédito disponible de una tarjeta en guaraníes. */
+export function cardMetrics(d: Pick<Debt, "balance" | "creditLimit">, exchangeRate = 1): CardMetrics {
   const used = debtBalance(d, exchangeRate);
   const limit = d.creditLimit ?? 0;
   if (!(limit > 0)) return { used, limit: 0, available: null, utilization: null };
@@ -101,7 +90,8 @@ export interface NetWorth {
 }
 
 export function netWorth(b: Budget): NetWorth {
-  const accValue = (a: Account) => a.crc + a.usd * b.exchangeRate;
+  // Solo se considera el saldo en guaraníes (campo `crc` del modelo); los montos en dólares antiguos se ignoran.
+  const accValue = (a: Account) => a.crc;
   const available = sum(b.accounts.filter((a) => accountKind(a) === "available").map(accValue));
   const savings = sum(b.accounts.filter((a) => accountKind(a) === "savings").map(accValue));
   const liquid = available + savings;
@@ -182,7 +172,7 @@ export function previewPayment(d: Debt, amount: number, date: string, exchangeRa
   const interest = charged ? 0 : round2(curBalance * (d.rate / 100 / 12));
   const payoff = round2(curBalance + interest);
   const want = Math.max(amount, 0);
-  // A menos de ₡1 del total (p. ej. por redondeo al pagar en dólares) se toma como pago total.
+  // A menos de Gs 1 del total (por redondeo) se toma como pago total.
   const amt = round2(want >= payoff - 1 ? payoff : want);
   const principal = round2(amt - interest);
   return {
@@ -200,30 +190,11 @@ export function previewPayment(d: Debt, amount: number, date: string, exchangeRa
  * Si el historial está lleno y el pago es más antiguo que todos, no se registra (no se podría deshacer).
  */
 export function applyPayment(d: Debt, amount: number, date: string, id: string, exchangeRate = 1): Debt {
-  const curBalance = debtBalance(d, exchangeRate);
   const pv = previewPayment(d, amount, date, exchangeRate);
   if (pv.amount <= 0) return d;
   const payment: Payment = { id, date, amount: pv.amount, interest: pv.interest, principal: pv.principal };
   const payments = [payment, ...(d.payments ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX_PAYMENTS);
   if (!payments.some((p) => p.id === id)) return d;
-
-  // En tarjetas bimoneda (balanceUsd > 0), descuenta primero colones y el remanente de dólares.
-  if (d.balanceUsd && d.balanceUsd > 0 && exchangeRate > 0) {
-    let nextCrc = d.balance;
-    let nextUsd = d.balanceUsd;
-    if (pv.principal >= 0) {
-      if (pv.principal <= nextCrc) {
-        nextCrc = round2(nextCrc - pv.principal);
-      } else {
-        const remCrc = pv.principal - nextCrc;
-        nextCrc = 0;
-        nextUsd = round2(Math.max(0, nextUsd - remCrc / exchangeRate));
-      }
-    } else {
-      nextCrc = round2(Math.min(nextCrc - pv.principal, MAX_MONEY));
-    }
-    return { ...d, original: d.original ?? curBalance, balance: nextCrc, balanceUsd: nextUsd, payments };
-  }
   return { ...d, original: d.original ?? d.balance, balance: pv.balance, payments };
 }
 
@@ -322,7 +293,7 @@ export interface MonthSpending {
 
 const SECTION_ORDER: ItemSection[] = ["essentials", "savings", "luxuries"];
 
-/** Cuánto se gastó en un mes frente a lo presupuestado, rubro por rubro. Importes en colones. */
+/** Cuánto se gastó en un mes frente a lo presupuestado, rubro por rubro. Importes en guaraníes. */
 export function monthSpending(b: Budget, month: string): MonthSpending {
   const list = (b.expenses ?? []).filter((e) => monthOf(e.date) === month);
   const byCat = new Map<string, number>();
@@ -456,9 +427,7 @@ export function needsOnboarding(b: Budget): boolean {
   const { age, profession, goals, motivators, notes } = b.profile;
   const lists = [b.essentials, b.savings, b.luxuries, b.debts, b.accounts, b.assets, b.resources, b.expenses ?? [], b.goals ?? [], b.incomes ?? []];
   const texts = [age, profession, goals, motivators, notes];
-  return (
-    fixed === 0 && extras === 0 && taxes === 0 && b.exchangeAuto !== false && lists.every((l) => l.length === 0) && texts.every((t) => t.trim() === "")
-  );
+  return fixed === 0 && extras === 0 && taxes === 0 && lists.every((l) => l.length === 0) && texts.every((t) => t.trim() === "");
 }
 
 export interface VariableIncome {
@@ -535,7 +504,7 @@ export function guideSteps(b: Budget): GuideStep[] {
     step("income", b.income.fixed > 0 || b.income.extras > 0 || (b.incomes ?? []).length > 0),
     step("essentials", b.essentials.some((i) => i.monthly > 0)),
     step("debts", b.debts.some((d) => debtBalance(d, b.exchangeRate) > 0)),
-    step("saved", b.accounts.some((a) => a.crc > 0 || a.usd > 0)),
+    step("saved", b.accounts.some((a) => a.crc > 0)),
     step("expense", (b.expenses ?? []).length > 0),
   ];
 }

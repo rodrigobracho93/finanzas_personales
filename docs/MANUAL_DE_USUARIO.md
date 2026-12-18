@@ -78,7 +78,7 @@ Aquí armas tu plan: cuánto entra y a dónde va.
    - **Ahorro del mes:** lo que apartas para tus metas o tu colchón.
    - **Lujos:** lo que disfrutas, con límite.
 4. Opcional: configura tu **frecuencia de cobro** para ver la cuenta regresiva al próximo ingreso.
-5. Arriba puedes cambiar entre vista **Mensual** y **Quincenal**, y entre tu moneda principal y la secundaria.
+5. Arriba puedes cambiar entre vista **Mensual** y **Quincenal**. Todos los montos están en guaraníes (`Gs`).
 
 ### Gastos
 Sirve para comparar lo presupuestado con lo que gastas en la vida real.
@@ -93,7 +93,7 @@ Con las flechas de arriba cambias de mes. Si un rubro se pone en rojo, ya gastas
 ### Deudas y tarjetas
 1. Pulsa **Añadir préstamo o deuda** o **Añadir tarjeta de crédito**.
 2. Escribe lo que debes hoy, lo que pagas al mes y el interés anual. El tiempo estimado para saldar la deuda se calcula solo.
-3. En tarjetas puedes anotar el saldo en tu moneda principal y en dólares, el límite de crédito y los días de corte y pago.
+3. En tarjetas puedes anotar el saldo en guaraníes, el límite de crédito y los días de corte y pago.
 4. Si pagas la tarjeta de contado cada mes, marca **La pago de contado cada mes** para no duplicar gastos en el presupuesto.
 5. Cuando pagues, pulsa **Registrar pago**: se calculan los intereses del mes y cuánto baja tu saldo.
 
@@ -101,7 +101,7 @@ La etiqueta **Pagar primero** señala la deuda con la tasa de interés más alta
 
 ### Dinero y ahorros
 1. Agrega tus cuentas con **Añadir dinero disponible** (efectivo, cuenta del día a día) o **Añadir cuenta de ahorro**.
-2. Escribe el monto en tu moneda principal y, si tienes, en dólares. Solo las cuentas de **Ahorro** cuentan para el colchón de emergencia.
+2. Escribe el monto en guaraníes. Solo las cuentas de **Ahorro** cuentan para el colchón de emergencia.
 3. Crea tus **Metas de ahorro**: escribe cuánto quieres juntar y para cuándo; la app te dice cuánto apartar al mes.
 4. Cuando ahorres, pulsa **Sumar un abono** en la meta.
 5. En **Bienes e inversiones** anota propiedades, vehículos o inversiones para calcular tu patrimonio neto.
@@ -109,7 +109,7 @@ La etiqueta **Pagar primero** señala la deuda con la tasa de interés más alta
 ### Perfil
 - **Tu cuenta:** correo, rol, si las opciones avanzadas están aprobadas y **Cerrar sesión**.
 - **Tu nombre:** se usa para saludarte en el Resumen.
-- **Moneda principal:** elige la moneda en la que guardas tu presupuesto.
+- **Moneda:** la app trabaja solo en guaraníes paraguayos (`Gs`); no hay que elegir ni configurar tipo de cambio.
 - **Cómo recibes tus ingresos:** puedes cambiarlo cuando quieras.
 - **Opciones avanzadas · Conectar con una IA (MCP):** solo visible/aprobada por el administrador.
 - **Respaldo de tus datos:** descarga una copia en JSON o importa un respaldo anterior (reemplaza tus datos actuales).
@@ -127,14 +127,13 @@ La sección **Ayuda** del menú contiene este mismo manual en versión resumida,
 
 ---
 
-## 5. Monedas y guaraníes (Gs)
+## 5. Moneda: guaraníes (Gs)
 
-- En **Perfil → Moneda principal** elige **Guaraníes paraguayos (PYG)**.
-- Los montos se muestran con el formato paraguayo: `Gs. 1.234.567` (sin decimales).
-- En la barra superior puedes alternar entre **Gs** y **US$**.
-- El tipo de cambio se escribe a mano en **Presupuesto** (por ejemplo, `7.300` Gs por US$1). El valor inicial es orientativo: ajústalo al día.
-- Otros idiomas de moneda disponibles: CRC, USD, EUR, MXN, COP, CLP, PEN, ARS.
-- **Importante:** cambiar la moneda principal no convierte los montos ya guardados; solo cambia la moneda con la que se muestran y calculan. Si ya tenías datos, revísalos después de cambiarla.
+- La app trabaja **solo en guaraníes paraguayos (`Gs`)**: no hay dólares ni tipo de cambio que configurar.
+- Todos los montos se muestran con el formato paraguayo: `Gs. 1.234.567` (sin decimales).
+- En la barra superior verás el indicador `Gs` para recordar la moneda.
+- Escribe los montos en guaraníes, sin símbolos: por ejemplo, para dos millones escribe `2000000` y la app lo mostrará como `Gs. 2.000.000`. Puedes usar el punto para separar miles.
+- Si venías de una versión anterior con montos en dólares, esos valores ya no se muestran ni se suman: todo queda en guaraníes.
 
 ---
 
@@ -169,8 +168,8 @@ Sí, es open source. Puedes usarla en local o desplegarla en tu propia cuenta de
 **¿Dónde se guardan mis datos?**
 En la base de datos de la instalación (Cloudflare D1). Cada usuario tiene su propio presupuesto.
 
-**¿Puedo usar guaraníes paraguayos?**
-Sí: Perfil → Moneda principal → Guaraníes paraguayos (PYG).
+**¿En qué moneda trabaja la app?**
+Solo en guaraníes paraguayos (`Gs`). Todos los montos se muestran como `Gs. 1.234.567`, sin dólares ni tipo de cambio.
 
 **¿Por qué me pide un código de seguridad?**
 Para evitar que bots creen cuentas o intenten adivinar contraseñas. Es una operación fácil como 2 + 8 = 10.
@@ -181,8 +180,8 @@ Porque las opciones avanzadas requieren aprobación de un administrador.
 **¿El color de la app se guarda en mi cuenta?**
 Sí. En Perfil → Apariencia eliges entre 12 colores de acento; se guardan en tu usuario y se mantienen aunque cierres sesión o entres desde otro dispositivo.
 
-**¿Puedo cambiar de moneda después de empezar?**
-Sí, en Perfil. Recuerda que no convierte los montos existentes y que debes revisar el tipo de cambio en Presupuesto.
+**¿Cómo escribo los montos?**
+Escríbelos en guaraníes, sin símbolos: por ejemplo, `2000000` se muestra como `Gs. 2.000.000`. Puedes usar el punto para separar miles si te resulta más cómodo.
 
 **¿Cómo hago una copia de seguridad?**
 Perfil → Respaldo de tus datos → Descargar respaldo (JSON). Para recuperarla: Importar respaldo.

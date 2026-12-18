@@ -6,8 +6,9 @@ export const uid = () => crypto.randomUUID().slice(0, 12);
 export function emptyBudget(): Budget {
   return {
     profile: { name: "", age: "", profession: "", goals: "", motivators: "", notes: "" },
-    exchangeRate: 445,
-    exchangeAuto: true,
+    baseCurrency: "PYG",
+    exchangeRate: 1,
+    exchangeAuto: false,
     income: { fixed: 0, extras: 0, taxes: 0 },
     essentials: [],
     savings: [],

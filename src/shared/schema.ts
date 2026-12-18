@@ -42,9 +42,9 @@ export const debtSchema = z.object({
   balance: money,
   /** "card" = tarjeta de crédito; "loan" o ausente = préstamo / deuda general. */
   kind: debtKindSchema.optional(),
-  /** Saldo adicional en dólares (para tarjetas bimoneda ₡ y $). */
+  /** Campo heredado de versiones multimoneda; la app actual trabaja solo en guaraníes y lo ignora. */
   balanceUsd: money.optional(),
-  /** Límite de crédito total en colones (CRC). */
+  /** Límite de crédito total en guaraníes (Gs). */
   creditLimit: money.optional(),
   /** Día de corte al mes (1–31; 31 = último día). */
   cutoffDay: z.number().int().min(1).max(31).optional(),
@@ -131,7 +131,7 @@ export const CURRENCIES = ["CRC", "USD", "EUR", "MXN", "COP", "CLP", "PEN", "ARS
 export type BaseCurrency = (typeof CURRENCIES)[number];
 
 export const budgetSchema = z.object({
-  /** Moneda principal del presupuesto (por defecto CRC). */
+  /** Moneda del presupuesto. La app trabaja en guaraníes (PYG); se acepta el resto por compatibilidad de respaldos. */
   baseCurrency: z.enum(CURRENCIES).optional(),
   profile: z.object({
     name: text(80),

@@ -1,10 +1,10 @@
 import { Calendar } from "lucide-react";
-import { baseCurrency, profileKind, secondaryCurrency, totals, localToday, monthOf, nextPayday, variableIncome, toDisplay } from "../shared/calc";
+import { profileKind, totals, localToday, monthOf, nextPayday, variableIncome, toDisplay } from "../shared/calc";
 import { VariableIncomes } from "@/components/VariableIncomes";
 import { uid } from "../shared/defaults";
-import { currencySymbol, formatNextPayday, money, percent } from "../shared/format";
+import { formatNextPayday, money, percent } from "../shared/format";
 import type { ItemSection } from "../shared/schema";
-import { AddButton, AmountField, Card, CardHead, DeleteButton, NumberField, SelectField, TextField } from "../ui/primitives";
+import { AddButton, AmountField, Card, CardHead, DeleteButton, SelectField, TextField } from "../ui/primitives";
 import { ViewHead } from "@/components/ui/fy";
 import { useBudget, useStore } from "../store";
 
@@ -36,7 +36,7 @@ const SECTIONS: { key: ItemSection; title: string; hint: string; pct: "essential
 
 export function Presupuesto({ go }: { go: (p: string) => void }) {
   const b = useBudget();
-  const { update, view, officialRate, rateStatus } = useStore();
+  const { update, view } = useStore();
   const t = totals(b);
   const kind = profileKind(b);
   const today = localToday();
@@ -52,10 +52,8 @@ export function Presupuesto({ go }: { go: (p: string) => void }) {
     else if (m === "monthly") setPayDays([payDays?.[0] ?? 30]);
     else setPayDays([payDays?.[0] ?? 10, payDays?.[1] && payDays[1] !== 31 ? payDays[1] : 25]);
   };
-  const baseCur = baseCurrency(b);
-  const secCur = secondaryCurrency(baseCur);
-  const activeCur = view.currency === baseCur || view.currency === secCur ? view.currency : baseCur;
-  const show = (amt: number) => money(toDisplay(amt, view.period, activeCur, b.exchangeRate, baseCur), activeCur);
+  const baseCur = "PYG" as const;
+  const show = (amt: number) => money(toDisplay(amt, view.period, baseCur, 1, baseCur), baseCur);
 
   return (
     <div className="space-y-4">
@@ -142,34 +140,6 @@ export function Presupuesto({ go }: { go: (p: string) => void }) {
             )}
           </div>
         </div>
-        {baseCur === "CRC" ? (
-          <div className="mt-4 rounded-[14px] bg-muted p-3 sm:p-4">
-            <p className="text-sm font-medium">Tipo de cambio oficial (₡ por US$1)</p>
-            <p className="num text-[26px] leading-tight font-semibold tracking-[-0.03em]">₡{b.exchangeRate.toLocaleString("es-CR", { maximumFractionDigits: 2 })}</p>
-            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-              {rateStatus === "loading"
-                ? "Consultando el tipo de cambio oficial…"
-                : officialRate
-                  ? `Compra ₡${officialRate.compra.toLocaleString("es-CR")} · venta ₡${officialRate.venta.toLocaleString("es-CR")}, vigente el ${new Intl.DateTimeFormat("es-CR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${officialRate.fecha}T00:00:00Z`))}. Se usa el valor de venta y se actualiza solo.`
-                  : "No se pudo consultar el tipo de cambio oficial; se usa el último valor guardado."}
-            </p>
-            <p className="mt-1 text-xs text-[var(--fy-faint)]">Fuente: Banco Central de Costa Rica, publicado por el Ministerio de Hacienda.</p>
-          </div>
-        ) : (
-          <div className="mt-4 rounded-[14px] bg-muted p-3 sm:p-4">
-            <label className="block text-sm font-medium">
-              Tipo de cambio ({currencySymbol(baseCur)} por 1 {secCur})
-              <NumberField
-                className="mt-2 max-w-xs"
-                label={`Tipo de cambio (${baseCur} por ${secCur})`}
-                prefix={currencySymbol(baseCur)}
-                value={b.exchangeRate}
-                onChange={(v) => update((x) => ({ ...x, exchangeAuto: false, exchangeRate: Math.max(1, v) }))}
-              />
-            </label>
-            <p className="mt-1.5 text-xs text-muted-foreground">Se usa para convertir montos entre {baseCur} y {secCur}.</p>
-          </div>
-        )}
       </Card>
 
       {kind !== "salaried" && <VariableIncomes />}

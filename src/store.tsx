@@ -1,20 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Budget } from "./shared/schema";
-import { CURRENCIES } from "./shared/schema";
-import { baseCurrency, type Currency, type Period } from "./shared/calc";
+import type { Currency, Period } from "./shared/calc";
 import { useAuth } from "./auth";
-
-export interface OfficialRate {
-  compra: number;
-  venta: number;
-  fecha: string;
-  fuente: string;
-}
 
 export type SaveStatus = "loading" | "idle" | "saving" | "saved" | "error" | "conflict" | "invalid" | "fatal";
 
 interface View {
   period: Period;
+  /** La app trabaja solo en guaraníes (Gs). */
   currency: Currency;
 }
 interface Ctx {
@@ -23,8 +16,6 @@ interface Ctx {
   errorMessage: string;
   update: (fn: (b: Budget) => Budget) => void;
   reload: () => void;
-  officialRate: OfficialRate | null;
-  rateStatus: "loading" | "ok" | "error";
   view: View;
   setView: (v: Partial<View>) => void;
 }
@@ -45,13 +36,12 @@ const VIEW_KEY = "pf-view";
 const loadView = (): View => {
   try {
     const v = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "{}");
-    const cur = (CURRENCIES as readonly string[]).includes(v.currency) ? (v.currency as Currency) : "CRC";
     return {
       period: v.period === "biweekly" ? "biweekly" : "monthly",
-      currency: cur,
+      currency: "PYG",
     };
   } catch {
-    return { period: "monthly", currency: "CRC" };
+    return { period: "monthly", currency: "PYG" };
   }
 };
 
@@ -209,31 +199,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const [officialRate, setOfficialRate] = useState<OfficialRate | null>(null);
-  const [rateStatus, setRateStatus] = useState<"loading" | "ok" | "error">("loading");
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/exchange-rate")
-      .then((r) => (r.ok ? (r.json() as Promise<OfficialRate>) : Promise.reject(new Error("rate"))))
-      .then((j) => {
-        if (!alive) return;
-        setOfficialRate(j);
-        setRateStatus("ok");
-      })
-      .catch(() => alive && setRateStatus("error"));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  useEffect(() => {
-    if (!budget || !officialRate || budget.exchangeAuto === false || baseCurrency(budget) !== "CRC") return;
-    if (budget.exchangeRate === officialRate.venta && budget.exchangeDate === officialRate.fecha) return;
-    update((b) => ({ ...b, exchangeAuto: true, exchangeRate: officialRate.venta, exchangeDate: officialRate.fecha }));
-  }, [budget, officialRate, update]);
-
   const value = useMemo<Ctx>(
-    () => ({ budget, status, errorMessage, update, reload: load, officialRate, rateStatus, view, setView }),
-    [budget, status, errorMessage, update, load, officialRate, rateStatus, view, setView],
+    () => ({ budget, status, errorMessage, update, reload: load, view, setView }),
+    [budget, status, errorMessage, update, load, view, setView],
   );
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

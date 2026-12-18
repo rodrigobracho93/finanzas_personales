@@ -168,7 +168,7 @@ export function NumberField({
   );
 }
 
-/** Importe guardado en colones/mes; se muestra según el periodo y la moneda elegidos. */
+/** Importe guardado en guaraníes/mes; se muestra según el periodo elegido. */
 export function AmountField({
   value,
   onChange,

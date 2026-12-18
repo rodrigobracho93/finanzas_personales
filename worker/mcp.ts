@@ -126,7 +126,6 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
       const sp = monthSpending(b, targetMonth);
       return jsonResult({
         currency: baseCurrency(b),
-        exchangeRate: b.exchangeRate,
         profileKind: profileKind(b),
         today,
         month: targetMonth,
@@ -163,8 +162,6 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
       const { budget: b } = await loadBudget(db, userId);
       return jsonResult({
         currency: baseCurrency(b),
-        exchangeRate: b.exchangeRate,
-        exchangeDate: b.exchangeDate ?? null,
         profileKind: profileKind(b),
         income: b.income,
         variableIncome: variableIncome(b, monthOf(today)),
@@ -224,7 +221,7 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
   server.registerTool(
     "get_debts",
     {
-      description: "Devuelve todas las tarjetas de crédito y deudas registradas con saldo en la moneda principal del presupuesto y dólares, límite de crédito, crédito disponible, fechas de corte/pago, cuota mensual, tasa anual y últimos pagos.",
+      description: "Devuelve todas las tarjetas de crédito y deudas registradas con saldo en guaraníes (Gs), límite de crédito, crédito disponible, fechas de corte/pago, cuota mensual, tasa anual y últimos pagos.",
       annotations: { readOnlyHint: true },
     },
     async () => {
@@ -232,7 +229,6 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
       const { budget: b } = await loadBudget(db, userId);
       return jsonResult({
         currency: baseCurrency(b),
-        exchangeRate: b.exchangeRate,
         debts: b.debts.map((d) => {
           const kind = debtKind(d);
           const totalBalanceCrc = debtBalance(d, b.exchangeRate);
@@ -241,9 +237,8 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
             id: d.id,
             kind,
             name: d.name || (kind === "card" ? "Tarjeta sin nombre" : "Deuda sin nombre"),
-            balanceCrc: d.balance,
-            balanceUsd: d.balanceUsd ?? 0,
-            totalBalanceCrc,
+            balance: d.balance,
+            totalBalance: totalBalanceCrc,
             creditLimit: cm ? cm.limit : null,
             availableCredit: cm ? cm.available : null,
             utilizationPct: cm?.utilization !== null && cm?.utilization !== undefined ? Math.round(cm.utilization * 1000) / 10 : null,
@@ -274,16 +269,13 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
       const curMonth = monthOf(localToday());
       return jsonResult({
         currency: baseCurrency(b),
-        exchangeRate: b.exchangeRate,
         moneyNow: { available: nw.available, savings: nw.savings, liquid: nw.liquid },
         accounts: b.accounts.map((a) => ({
           id: a.id,
           kind: accountKind(a),
           name: a.name || "Cuenta sin nombre",
           bank: a.bank,
-          crc: a.crc,
-          usd: a.usd,
-          totalCrc: Math.round((a.crc + a.usd * b.exchangeRate) * 100) / 100,
+          balance: a.crc,
         })),
         goals: (b.goals ?? []).map((g) => ({
           ...g,

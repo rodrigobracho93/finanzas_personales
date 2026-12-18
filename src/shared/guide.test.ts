@@ -22,7 +22,7 @@ describe("guía de primeros pasos", () => {
     expect(ids(b)).toEqual(["income"]);
     b.essentials[0]!.monthly = 200_000;
     b.debts = [{ id: "d", name: "Tarjeta", payment: 0, rate: 0, balance: 1 }];
-    b.accounts = [{ id: "c", name: "Ahorro", bank: "", crc: 0, usd: 10 }];
+    b.accounts = [{ id: "c", name: "Ahorro", bank: "", crc: 10, usd: 0 }];
     b.expenses = [{ id: "e", date: "2026-12-01", cat: "", amount: 1, note: "" }];
     expect(ids(b)).toEqual(["income", "essentials", "debts", "saved", "expense"]);
   });

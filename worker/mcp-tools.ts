@@ -116,10 +116,10 @@ function formatDebtRecord(b: Budget, d: Budget["debts"][number], today: string) 
   const kind = debtKind(d);
   const totalBalanceCrc = debtBalance(d, b.exchangeRate);
   const cm = kind === "card" ? cardMetrics(d, b.exchangeRate) : null;
+  const { balanceUsd: _legacyUsd, ...rest } = d;
   return {
-    ...d,
+    ...rest,
     kind,
-    balanceUsd: d.balanceUsd ?? 0,
     totalBalanceCrc,
     creditLimit: cm ? cm.limit : (d.creditLimit ?? null),
     availableCredit: cm ? cm.available : null,
@@ -164,9 +164,6 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
       const { budget: b } = await h.loadBudget();
       return jsonResult({
         profile: { ...b.profile, kind: profileKind(b) },
-        exchangeRate: b.exchangeRate,
-        exchangeAuto: b.exchangeAuto !== false,
-        exchangeDate: b.exchangeDate ?? null,
         incomeBasis: b.incomeBasis ?? "average",
         guide: b.guide ?? { skipped: [], hidden: false },
       });
@@ -407,15 +404,14 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
     "create_debt",
     {
       description:
-        "Crea una nueva deuda/préstamo (`loan`) o tarjeta de crédito (`card`). Incluye soporte para saldo en la moneda principal del presupuesto y dólares, límite de crédito, días de corte y pago, tasa anual, cuota mensual y pago de contado.",
+        "Crea una nueva deuda/préstamo (`loan`) o tarjeta de crédito (`card`) con saldo en guaraníes (Gs): límite de crédito, días de corte y pago, tasa anual, cuota mensual y pago de contado.",
       inputSchema: {
         kind: debtKindSchema.optional().describe("Tipo: `loan` (préstamo/deuda, por defecto) o `card` (tarjeta de crédito)."),
-        name: z.string().trim().min(1).max(80).describe("Nombre de la deuda o tarjeta (ej. «Tarjeta Visa BAC»)."),
-        balance: z.number().finite().min(0).max(1e12).optional().describe("Saldo actual en la moneda principal del presupuesto. Por defecto 0."),
-        balanceUsd: z.number().finite().min(0).max(1e12).optional().describe("Saldo actual en dólares (USD), útil para tarjetas bimoneda."),
-        payment: z.number().finite().min(0).max(1e12).optional().describe("Cuota o abono mensual en la moneda principal del presupuesto. Por defecto 0."),
+        name: z.string().trim().min(1).max(80).describe("Nombre de la deuda o tarjeta (ej. «Tarjeta Visa»)."),
+        balance: z.number().finite().min(0).max(1e12).optional().describe("Saldo actual en guaraníes (Gs). Por defecto 0."),
+        payment: z.number().finite().min(0).max(1e12).optional().describe("Cuota o abono mensual en guaraníes (Gs). Por defecto 0."),
         rate: z.number().finite().min(0).max(1000).optional().describe("Tasa de interés anual en porcentaje (ej. 24). Por defecto 0."),
-        creditLimit: z.number().finite().min(0).max(1e12).optional().describe("Límite de crédito en la moneda principal del presupuesto, para tarjetas."),
+        creditLimit: z.number().finite().min(0).max(1e12).optional().describe("Límite de crédito en guaraníes (Gs), para tarjetas."),
         cutoffDay: z.number().int().min(1).max(31).optional().describe("Día de corte al mes (1–31; 31 = último día)."),
         dueDay: z.number().int().min(1).max(31).optional().describe("Día límite de pago al mes (1–31; 31 = último día)."),
         payInFull: z.boolean().optional().describe("true si es tarjeta que se paga de contado cada mes (sin intereses ni cuota fija aparte)."),
@@ -434,7 +430,6 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
           balance: round2(args.balance ?? 0),
           payment: round2(args.payment ?? 0),
           rate: args.rate ?? 0,
-          ...(args.balanceUsd !== undefined ? { balanceUsd: round2(args.balanceUsd) } : {}),
           ...(args.creditLimit !== undefined ? { creditLimit: round2(args.creditLimit) } : {}),
           ...(args.cutoffDay !== undefined ? { cutoffDay: args.cutoffDay } : {}),
           ...(args.dueDay !== undefined ? { dueDay: args.dueDay } : {}),
@@ -451,16 +446,15 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
     "update_debt",
     {
       description:
-        "Edita una deuda o tarjeta de crédito existente por su id o nombre. Permite actualizar saldo en la moneda principal/dólares, límite, días de corte y pago, tasa, cuota mensual, tipo o pago de contado.",
+        "Edita una deuda o tarjeta de crédito existente por su id o nombre. Permite actualizar saldo en guaraníes (Gs), límite, días de corte y pago, tasa, cuota mensual, tipo o pago de contado.",
       inputSchema: {
         debt: z.string().trim().min(1).max(80).describe("Id o nombre actual de la deuda o tarjeta."),
         name: z.string().trim().min(1).max(80).optional().describe("Nuevo nombre."),
         kind: debtKindSchema.optional().describe("Cambiar tipo a `loan` o `card`."),
-        balance: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en la moneda principal del presupuesto."),
-        balanceUsd: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en dólares (USD)."),
-        payment: z.number().finite().min(0).max(1e12).optional().describe("Nueva cuota o abono mensual en la moneda principal del presupuesto."),
+        balance: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en guaraníes (Gs)."),
+        payment: z.number().finite().min(0).max(1e12).optional().describe("Nueva cuota o abono mensual en guaraníes (Gs)."),
         rate: z.number().finite().min(0).max(1000).optional().describe("Nueva tasa de interés anual (%)."),
-        creditLimit: z.number().finite().min(0).max(1e12).optional().describe("Nuevo límite de crédito en la moneda principal del presupuesto."),
+        creditLimit: z.number().finite().min(0).max(1e12).optional().describe("Nuevo límite de crédito en guaraníes (Gs)."),
         cutoffDay: z.number().int().min(1).max(31).nullable().optional().describe("Nuevo día de corte (1–31), o null para quitarlo."),
         dueDay: z.number().int().min(1).max(31).nullable().optional().describe("Nuevo día límite de pago (1–31), o null para quitarlo."),
         payInFull: z.boolean().optional().describe("true si se paga de contado cada mes, false si es rotativa/a cuotas."),
@@ -478,7 +472,6 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
           ...(args.name !== undefined ? { name: args.name.trim() } : {}),
           ...(args.kind !== undefined ? { kind: args.kind } : {}),
           ...(args.balance !== undefined ? { balance: round2(args.balance) } : {}),
-          ...(args.balanceUsd !== undefined ? { balanceUsd: round2(args.balanceUsd) } : {}),
           ...(args.payment !== undefined ? { payment: round2(args.payment) } : {}),
           ...(args.rate !== undefined ? { rate: args.rate } : {}),
           ...(args.creditLimit !== undefined ? { creditLimit: round2(args.creditLimit) } : {}),
@@ -557,7 +550,6 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
             debtName: updated.name,
             payment: savedPayment,
             newBalanceCrc: updated.balance,
-            newBalanceUsd: updated.balanceUsd ?? 0,
             newTotalBalanceCrc: debtBalance(updated, b.exchangeRate),
           },
         };
@@ -604,17 +596,16 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
   server.registerTool(
     "create_account",
     {
-      description: "Crea una cuenta de dinero actual o ahorro con saldo en la moneda principal y/o dólares.",
+      description: "Crea una cuenta de dinero actual o ahorro con saldo en guaraníes (Gs).",
       inputSchema: {
         kind: accountKindSchema.optional().describe("Tipo: `available` (disponible hoy: efectivo/día a día) o `savings` (ahorro/colchón, por defecto)."),
-        name: z.string().trim().min(1).max(80).describe("Nombre de la cuenta (ej. «Cuenta planilla» o «Ahorro SOS»)."),
-        bank: z.string().max(80).optional().describe("Banco o lugar (ej. BAC, BN, Efectivo)."),
-        crc: z.number().finite().min(0).max(1e12).optional().describe("Saldo en la moneda principal del presupuesto. Por defecto 0."),
-        usd: z.number().finite().min(0).max(1e12).optional().describe("Saldo en dólares (USD). Por defecto 0."),
+        name: z.string().trim().min(1).max(80).describe("Nombre de la cuenta (ej. «Cuenta planilla» o «Ahorro emergencia»)."),
+        bank: z.string().max(80).optional().describe("Banco, cooperativa o lugar (ej. Banco, Efectivo, Billetera)."),
+        crc: z.number().finite().min(0).max(1e12).optional().describe("Saldo en guaraníes (Gs). Por defecto 0."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    async ({ kind, name, bank, crc, usd }) => {
+    async ({ kind, name, bank, crc }) => {
       const res = await h.mutateBudget((b) => {
         if (b.accounts.length >= MAX_ROWS) return { error: `Ya alcanzaste el máximo de ${MAX_ROWS} cuentas.` };
         const account = {
@@ -623,12 +614,12 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
           name: name.trim(),
           bank: (bank ?? "").trim().slice(0, 80),
           crc: round2(crc ?? 0),
-          usd: round2(usd ?? 0),
+          usd: 0,
         };
         const next = { ...b, accounts: [...b.accounts, account] };
         return {
           next,
-          result: { account: { ...account, totalCrc: round2(account.crc + account.usd * b.exchangeRate) } },
+          result: { account: { ...account, totalCrc: round2(account.crc) } },
         };
       });
       return res.ok ? jsonResult(res.result) : errorResult(res.error);
@@ -638,20 +629,19 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
   server.registerTool(
     "update_account",
     {
-      description: "Edita una cuenta existente por su id o nombre: tipo (disponible/ahorro), nombre, banco o saldos en la moneda principal y dólares.",
+      description: "Edita una cuenta existente por su id o nombre: tipo (disponible/ahorro), nombre, banco o saldo en guaraníes (Gs).",
       inputSchema: {
         account: z.string().trim().min(1).max(80).describe("Id o nombre actual de la cuenta."),
         kind: accountKindSchema.optional().describe("Nuevo tipo: `available` o `savings`."),
         name: z.string().trim().min(1).max(80).optional().describe("Nuevo nombre."),
         bank: z.string().max(80).optional().describe("Nuevo banco o lugar."),
-        crc: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en la moneda principal del presupuesto."),
-        usd: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en dólares (USD)."),
+        crc: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en guaraníes (Gs)."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    async ({ account, kind, name, bank, crc, usd }) => {
-      if (kind === undefined && name === undefined && bank === undefined && crc === undefined && usd === undefined) {
-        return errorResult("Indica al menos un campo para editar (kind, name, bank, crc o usd).");
+    async ({ account, kind, name, bank, crc }) => {
+      if (kind === undefined && name === undefined && bank === undefined && crc === undefined) {
+        return errorResult("Indica al menos un campo para editar (kind, name, bank o crc).");
       }
       const res = await h.mutateBudget((b) => {
         const lookup = resolveByIdOrName(b.accounts, account, "la cuenta", false);
@@ -663,12 +653,12 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
           name: name !== undefined ? name.trim() : found.name,
           bank: bank !== undefined ? bank.trim().slice(0, 80) : found.bank,
           crc: crc !== undefined ? round2(crc) : found.crc,
-          usd: usd !== undefined ? round2(usd) : found.usd,
+          usd: 0,
         };
         const next = { ...b, accounts: b.accounts.map((a) => (a.id === found.id ? updated : a)) };
         return {
           next,
-          result: { account: { ...updated, totalCrc: round2(updated.crc + updated.usd * b.exchangeRate) } },
+          result: { account: { ...updated, totalCrc: round2(updated.crc) } },
         };
       });
       return res.ok ? jsonResult(res.result) : errorResult(res.error);
@@ -905,22 +895,18 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
   server.registerTool(
     "update_profile_and_settings",
     {
-      description:
-        "Edita el perfil (nombre y tipo de perfil: salaried, independent o mixed) y los ajustes del tipo de cambio (manual o automático del BCCR).",
+      description: "Edita el perfil (nombre y tipo de perfil: salaried, independent o mixed).",
       inputSchema: {
         name: z.string().max(80).optional().describe("Nombre para el saludo en el Resumen."),
         profileKind: z.enum(["salaried", "independent", "mixed"]).optional().describe("Tipo de perfil: salaried (asalariado), independent (independiente) o mixed (mixto)."),
-        exchangeRate: z.number().finite().min(1).max(100000).optional().describe("Tipo de cambio manual (moneda principal por US$1). Si se define sin `exchangeAuto: true`, cambia a modo manual."),
-        exchangeAuto: z.boolean().optional().describe("true para sincronizar con el tipo de cambio oficial del Banco Central; false para usar el valor manual."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    async ({ name, profileKind: kind, exchangeRate, exchangeAuto }) => {
-      if (name === undefined && kind === undefined && exchangeRate === undefined && exchangeAuto === undefined) {
-        return errorResult("Indica al menos un campo para actualizar (name, profileKind, exchangeRate o exchangeAuto).");
+    async ({ name, profileKind: kind }) => {
+      if (name === undefined && kind === undefined) {
+        return errorResult("Indica al menos un campo para actualizar (name o profileKind).");
       }
       const res = await h.mutateBudget((b) => {
-        const nextAuto = exchangeAuto !== undefined ? exchangeAuto : exchangeRate !== undefined ? false : b.exchangeAuto;
         const next: Budget = {
           ...b,
           profile: {
@@ -928,16 +914,11 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
             ...(name !== undefined ? { name: name.trim().slice(0, 80) } : {}),
             ...(kind !== undefined ? { kind } : {}),
           },
-          exchangeRate: exchangeRate !== undefined ? round2(exchangeRate) : b.exchangeRate,
-          ...(nextAuto !== undefined ? { exchangeAuto: nextAuto } : {}),
         };
         return {
           next,
           result: {
             profile: { ...next.profile, kind: profileKind(next) },
-            exchangeRate: next.exchangeRate,
-            exchangeAuto: next.exchangeAuto !== false,
-            exchangeDate: next.exchangeDate ?? null,
           },
         };
       });

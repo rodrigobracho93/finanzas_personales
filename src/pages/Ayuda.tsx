@@ -72,7 +72,7 @@ const GUIDE: { icon: LucideIcon; title: string; intro: string; steps: string[]; 
       "Elige cómo recibes tus ingresos: Asalariado, Independiente o Mixto. Si eres independiente, anota cada ingreso variable cuando lo recibas.",
       "Agrega rubros en Esenciales (lo que no puedes dejar de pagar), Ahorro del mes y Lujos (lo que disfrutas con límite).",
       "Usa el botón «Añadir rubro», escribe el nombre y el monto mensual.",
-      "Arriba puedes cambiar entre vista Mensual y Quincenal, y entre tu moneda principal y la secundaria.",
+      "Arriba puedes cambiar entre vista Mensual y Quincenal. Todos los montos están en guaraníes (Gs).",
     ],
     tip: "Los rubros son plantillas mensuales: puedes cambiarlos cuando quieras y el Resumen se recalcula solo.",
   },
@@ -96,7 +96,7 @@ const GUIDE: { icon: LucideIcon; title: string; intro: string; steps: string[]; 
     steps: [
       "Pulsa «Añadir préstamo o deuda» para un préstamo, o «Añadir tarjeta de crédito» para una tarjeta.",
       "Escribe lo que debes hoy, lo que pagas al mes y el interés anual. El tiempo estimado para saldarla se calcula solo.",
-      "En tarjetas puedes anotar el saldo en tu moneda principal y en dólares, el límite de crédito y los días de corte y pago.",
+      "En tarjetas puedes anotar el saldo en guaraníes, el límite de crédito y los días de corte y pago.",
       "Si pagas la tarjeta de contado cada mes, marca «La pago de contado cada mes» para no sumar una cuota doble.",
       "Cuando hagas un pago, pulsa «Registrar pago»: se calculan los intereses del mes y cuánto baja tu saldo.",
     ],
@@ -108,7 +108,7 @@ const GUIDE: { icon: LucideIcon; title: string; intro: string; steps: string[]; 
     intro: "Anota lo que tienes hoy y lo que quieres juntar.",
     steps: [
       "Agrega tus cuentas con «Añadir dinero disponible» (efectivo, cuenta del día a día) o «Añadir cuenta de ahorro».",
-      "Escribe el monto en tu moneda principal y, si tienes, en dólares. Solo el dinero marcado como Ahorro cuenta para el colchón de emergencia.",
+      "Escribe el monto en guaraníes. Solo el dinero marcado como Ahorro cuenta para el colchón de emergencia.",
       "Crea tus metas en «Metas de ahorro»: escribe cuánto quieres juntar y para cuándo. La app te dice cuánto apartar al mes.",
       "Cuando ahorres, pulsa «Sumar un abono» en la meta para actualizar lo ahorrado.",
       "En «Bienes e inversiones» puedes anotar propiedades, vehículos o inversiones para calcular tu patrimonio neto.",
@@ -117,16 +117,15 @@ const GUIDE: { icon: LucideIcon; title: string; intro: string; steps: string[]; 
   },
   {
     icon: UserRound,
-    title: "Perfil, moneda y respaldo",
-    intro: "Aquí ajustas tus datos personales, la moneda y la apariencia.",
+    title: "Perfil y respaldo",
+    intro: "Aquí ajustas tus datos personales, la apariencia y el respaldo.",
     steps: [
-      "Elige tu Moneda principal. Para guaraníes paraguayos, selecciona «Guaraníes paraguayos (PYG)»; los montos se muestran como Gs. 1.234.567.",
-      "Si tu moneda no es el colón costarricense, el tipo de cambio se escribe a mano en Presupuesto (por ejemplo, 7.300 Gs por US$1).",
+      "La app trabaja en guaraníes paraguayos (Gs): todos los montos se muestran como Gs. 1.234.567, sin dólares ni tipo de cambio.",
       "En Apariencia puedes cambiar entre tema automático, claro u oscuro y elegir tu color de acento entre 12 opciones. El color se guarda en tu cuenta y te sigue en cualquier dispositivo.",
       "En «Respaldo de tus datos» puedes descargar una copia en JSON o importar un respaldo anterior.",
       "En «Tu cuenta» ves tu correo, tu rol y el botón para cerrar sesión.",
     ],
-    tip: "Cambiar la moneda principal no convierte los montos que ya escribiste: solo cambia la moneda con la que se muestran y calculan.",
+    tip: "Escribe los montos en guaraníes, sin puntos ni símbolos: por ejemplo, para dos millones escribe 2000000 y la app lo mostrará como Gs. 2.000.000.",
   },
   {
     icon: Sparkles,
@@ -179,8 +178,8 @@ const FAQ: { q: string; a: string }[] = [
     a: "En la base de datos de la instalación (Cloudflare D1). Cada usuario tiene su propio presupuesto, separado de los demás.",
   },
   {
-    q: "¿Puedo usar guaraníes paraguayos?",
-    a: "Sí. Ve a Perfil → Moneda principal → «Guaraníes paraguayos (PYG)». Los montos se muestran como Gs. 1.234.567 y puedes alternar con dólares desde la barra superior.",
+    q: "¿En qué moneda trabaja la app?",
+    a: "Solo en guaraníes paraguayos (Gs). Todos los montos se muestran como Gs. 1.234.567, sin dólares ni tipo de cambio.",
   },
   {
     q: "¿Por qué me pide un código de seguridad?",
@@ -191,8 +190,8 @@ const FAQ: { q: string; a: string }[] = [
     a: "Porque las opciones avanzadas necesitan la aprobación de un administrador. Pídele que marque «Opciones avanzadas» en la sección Usuarios.",
   },
   {
-    q: "¿Puedo cambiar de moneda después de empezar?",
-    a: "Sí, en Perfil. Ten en cuenta que cambiar la moneda no convierte los montos ya guardados; solo cambia la moneda con la que se muestran. Revisa tu tipo de cambio en Presupuesto.",
+    q: "¿Cómo escribo los montos?",
+    a: "Escríbelos en guaraníes, sin símbolos: por ejemplo, 2000000 se muestra como Gs. 2.000.000. Puedes usar el punto para separar miles si te resulta más cómodo.",
   },
   {
     q: "¿Cómo hago una copia de seguridad?",
@@ -311,8 +310,8 @@ export function Ayuda({ go }: { go: (p: string) => void }) {
         <CardHead title="Atajos que te facilitan la vida" />
         <ul className="space-y-2 text-sm leading-relaxed text-muted-foreground">
           <li>
-            <strong className="font-medium text-foreground">Barra superior:</strong> cambia entre vista Mensual y Quincenal, y entre tu moneda principal y la
-            secundaria (por ejemplo, Gs y US$).
+            <strong className="font-medium text-foreground">Barra superior:</strong> cambia entre vista Mensual y Quincenal. El indicador Gs recuerda que
+            todos los montos están en guaraníes.
           </li>
           <li>
             <strong className="font-medium text-foreground">Botón del tema (sol/luna):</strong> alterna entre tema automático, claro y oscuro.
