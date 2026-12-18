@@ -130,6 +130,29 @@ describe("conversión de visualización", () => {
     expect(shown).toBe(600);
     expect(fromDisplay(shown, "biweekly", "USD", 500)).toBe(600_000);
   });
+
+  it("calcula montos en guaraníes (PYG) y su equivalencia en dólares", () => {
+    // 7.300.000 Gs con un tipo de cambio de 7.300 Gs por US$1
+    expect(toDisplay(7_300_000, "monthly", "PYG", 7300, "PYG")).toBe(7_300_000);
+    expect(toDisplay(7_300_000, "monthly", "USD", 7300, "PYG")).toBe(1000);
+    expect(toDisplay(7_300_000, "biweekly", "PYG", 7300, "PYG")).toBe(3_650_000);
+    expect(fromDisplay(1000, "monthly", "USD", 7300, "PYG")).toBe(7_300_000);
+    expect(fromDisplay(250, "biweekly", "USD", 7300, "PYG")).toBe(3_650_000);
+  });
+
+  it("acepta PYG como moneda principal y suma cuentas bimoneda al patrimonio", async () => {
+    const { budgetSchema } = await import("./schema");
+    const b = emptyBudget();
+    b.baseCurrency = "PYG";
+    b.exchangeRate = 7300;
+    b.accounts = [{ id: "a", kind: "available", name: "Caja", bank: "", crc: 7_300_000, usd: 100 }];
+    b.assets = [{ id: "x", kind: "investment", name: "", value: 1_000_000 }];
+    b.debts = [{ id: "d", name: "", payment: 0, rate: 0, balance: 300_000 }];
+    expect(budgetSchema.safeParse(b).success).toBe(true);
+    const n = netWorth(b);
+    expect(n.available).toBe(7_300_000 + 100 * 7300);
+    expect(n.total).toBe(8_030_000 + 1_000_000 - 300_000);
+  });
 });
 
 describe("pagos de deudas", () => {

@@ -19,10 +19,10 @@ Incluye un servidor MCP (`/mcp`) con 31 herramientas para consultar tu estado fi
 ## Qué trae
 
 - **Resumen:** balance mensual o quincenal, guía 50/30/20, gastado frente a lo presupuestado del mes, dinero actual (disponible hoy y ahorrado), patrimonio neto, colchón de emergencia y cuenta regresiva al próximo ingreso.
-- **Multimoneda:** elige tu moneda principal en Perfil (`CRC`, `USD`, `EUR`, `MXN`, `COP`, `CLP`, `PEN` o `ARS`) y alterna con moneda secundaria desde la barra superior. Si usas colones (`CRC`), el tipo de cambio oficial del Banco Central se actualiza solo; en las demás monedas lo editas a mano.
+- **Multimoneda:** elige tu moneda principal en Perfil (`CRC`, `USD`, `EUR`, `MXN`, `COP`, `CLP`, `PEN`, `ARS` o `PYG`) y alterna con moneda secundaria desde la barra superior. Si usas colones (`CRC`), el tipo de cambio oficial del Banco Central se actualiza solo; en las demás monedas (incluido el guaraní paraguayo, `PYG`) lo editas a mano.
 - **Presupuesto:** perfiles de ingreso (asalariado, independiente o mixto), días de cobro del mes, ingresos variables basados en los últimos 3 meses completos, rubros de esenciales, ahorro del mes y lujos, y tipo de cambio automático del Banco Central de Costa Rica (con opción manual).
 - **Gastos:** registro de gastos reales por rubro y mes, con comparación directa contra lo presupuestado.
-- **Deudas y tarjetas:** préstamos y tarjetas de crédito bimoneda (`₡` y `$`), límite de crédito, crédito disponible, días de corte y pago límite, opción de pago de contado e historial de abonos con cálculo de intereses.
+- **Deudas y tarjetas:** préstamos y tarjetas de crédito bimoneda (moneda principal y `$`), límite de crédito, crédito disponible, días de corte y pago límite, opción de pago de contado e historial de abonos con cálculo de intereses.
 - **Dinero y ahorros:** cuentas separadas entre dinero disponible hoy y ahorro (solo el ahorro suma al colchón de emergencia), metas con fecha límite y bienes.
 - **Perfil:** tema automático/claro/oscuro, color de acento, y exportación e importación de respaldos en JSON.
 - **Servidor MCP (`/mcp`):** 31 herramientas (lectura, creación, edición, movimiento de gastos en lote y borrado) usando Streamable HTTP.

@@ -8,6 +8,7 @@ import { z } from "zod";
 import {
   accountKind,
   applyPayment,
+  baseCurrency,
   cardMetrics,
   debtBalance,
   debtKind,
@@ -146,7 +147,7 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
       const { budget: b } = await h.loadBudget();
       const targets = section ? [section] : SECTIONS;
       const items = targets.flatMap((s) => b[s].map((i) => ({ ...i, section: s })));
-      return jsonResult({ currency: "CRC", items });
+      return jsonResult({ currency: baseCurrency(b), items });
     },
   );
 
@@ -182,7 +183,7 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
       inputSchema: {
         section: sectionSchema.describe("Sección del presupuesto: essentials, savings o luxuries."),
         name: z.string().trim().min(1).max(80).describe("Nombre del rubro (máx. 80 caracteres)."),
-        monthly: z.number().finite().min(0).max(1e12).describe("Monto mensual presupuestado en colones (CRC)."),
+        monthly: z.number().finite().min(0).max(1e12).describe("Monto mensual presupuestado en la moneda principal del presupuesto."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
@@ -203,7 +204,7 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
       inputSchema: {
         item: z.string().trim().min(1).max(80).describe("Id o nombre actual del rubro a editar."),
         name: z.string().trim().min(1).max(80).optional().describe("Nuevo nombre del rubro."),
-        monthly: z.number().finite().min(0).max(1e12).optional().describe("Nuevo monto mensual en colones (CRC)."),
+        monthly: z.number().finite().min(0).max(1e12).optional().describe("Nuevo monto mensual en la moneda principal del presupuesto."),
         section: sectionSchema.optional().describe("Nueva sección (essentials, savings o luxuries) si deseas moverlo."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
@@ -268,7 +269,7 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
       description: "Edita un gasto registrado por su id: permite cambiar monto, fecha, nota o moverlo a otro rubro (usa cadena vacía \"\" para dejarlo sin rubro).",
       inputSchema: {
         id: z.string().trim().min(1).max(40).describe("Id del gasto a editar."),
-        amount: z.number().finite().positive().max(1e12).optional().describe("Nuevo monto en colones (CRC)."),
+        amount: z.number().finite().positive().max(1e12).optional().describe("Nuevo monto en la moneda principal del presupuesto."),
         date: z.string().optional().describe("Nueva fecha en formato AAAA-MM-DD."),
         note: z.string().max(60).optional().describe("Nueva nota (máx. 60 caracteres)."),
         category: z.string().max(80).optional().describe("Nombre o id del nuevo rubro, o \"\" para dejarlo sin rubro."),
@@ -406,15 +407,15 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
     "create_debt",
     {
       description:
-        "Crea una nueva deuda/préstamo (`loan`) o tarjeta de crédito (`card`). Incluye soporte para saldo en colones y dólares, límite de crédito, días de corte y pago, tasa anual, cuota mensual y pago de contado.",
+        "Crea una nueva deuda/préstamo (`loan`) o tarjeta de crédito (`card`). Incluye soporte para saldo en la moneda principal del presupuesto y dólares, límite de crédito, días de corte y pago, tasa anual, cuota mensual y pago de contado.",
       inputSchema: {
         kind: debtKindSchema.optional().describe("Tipo: `loan` (préstamo/deuda, por defecto) o `card` (tarjeta de crédito)."),
         name: z.string().trim().min(1).max(80).describe("Nombre de la deuda o tarjeta (ej. «Tarjeta Visa BAC»)."),
-        balance: z.number().finite().min(0).max(1e12).optional().describe("Saldo actual en colones (CRC). Por defecto 0."),
+        balance: z.number().finite().min(0).max(1e12).optional().describe("Saldo actual en la moneda principal del presupuesto. Por defecto 0."),
         balanceUsd: z.number().finite().min(0).max(1e12).optional().describe("Saldo actual en dólares (USD), útil para tarjetas bimoneda."),
-        payment: z.number().finite().min(0).max(1e12).optional().describe("Cuota o abono mensual en colones (CRC). Por defecto 0."),
+        payment: z.number().finite().min(0).max(1e12).optional().describe("Cuota o abono mensual en la moneda principal del presupuesto. Por defecto 0."),
         rate: z.number().finite().min(0).max(1000).optional().describe("Tasa de interés anual en porcentaje (ej. 24). Por defecto 0."),
-        creditLimit: z.number().finite().min(0).max(1e12).optional().describe("Límite de crédito en colones (CRC), para tarjetas."),
+        creditLimit: z.number().finite().min(0).max(1e12).optional().describe("Límite de crédito en la moneda principal del presupuesto, para tarjetas."),
         cutoffDay: z.number().int().min(1).max(31).optional().describe("Día de corte al mes (1–31; 31 = último día)."),
         dueDay: z.number().int().min(1).max(31).optional().describe("Día límite de pago al mes (1–31; 31 = último día)."),
         payInFull: z.boolean().optional().describe("true si es tarjeta que se paga de contado cada mes (sin intereses ni cuota fija aparte)."),
@@ -450,16 +451,16 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
     "update_debt",
     {
       description:
-        "Edita una deuda o tarjeta de crédito existente por su id o nombre. Permite actualizar saldo en colones/dólares, límite, días de corte y pago, tasa, cuota mensual, tipo o pago de contado.",
+        "Edita una deuda o tarjeta de crédito existente por su id o nombre. Permite actualizar saldo en la moneda principal/dólares, límite, días de corte y pago, tasa, cuota mensual, tipo o pago de contado.",
       inputSchema: {
         debt: z.string().trim().min(1).max(80).describe("Id o nombre actual de la deuda o tarjeta."),
         name: z.string().trim().min(1).max(80).optional().describe("Nuevo nombre."),
         kind: debtKindSchema.optional().describe("Cambiar tipo a `loan` o `card`."),
-        balance: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en colones (CRC)."),
+        balance: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en la moneda principal del presupuesto."),
         balanceUsd: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en dólares (USD)."),
-        payment: z.number().finite().min(0).max(1e12).optional().describe("Nueva cuota o abono mensual en colones (CRC)."),
+        payment: z.number().finite().min(0).max(1e12).optional().describe("Nueva cuota o abono mensual en la moneda principal del presupuesto."),
         rate: z.number().finite().min(0).max(1000).optional().describe("Nueva tasa de interés anual (%)."),
-        creditLimit: z.number().finite().min(0).max(1e12).optional().describe("Nuevo límite de crédito en colones (CRC)."),
+        creditLimit: z.number().finite().min(0).max(1e12).optional().describe("Nuevo límite de crédito en la moneda principal del presupuesto."),
         cutoffDay: z.number().int().min(1).max(31).nullable().optional().describe("Nuevo día de corte (1–31), o null para quitarlo."),
         dueDay: z.number().int().min(1).max(31).nullable().optional().describe("Nuevo día límite de pago (1–31), o null para quitarlo."),
         payInFull: z.boolean().optional().describe("true si se paga de contado cada mes, false si es rotativa/a cuotas."),
@@ -523,7 +524,7 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
       inputSchema: {
         debt: z.string().trim().min(1).max(80).describe("Id o nombre de la deuda."),
         paymentId: z.string().trim().min(1).max(40).describe("Id del pago a modificar."),
-        amount: z.number().finite().positive().max(1e12).optional().describe("Nuevo monto pagado en colones (CRC)."),
+        amount: z.number().finite().positive().max(1e12).optional().describe("Nuevo monto pagado en la moneda principal del presupuesto."),
         date: z.string().optional().describe("Nueva fecha del pago (AAAA-MM-DD)."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
@@ -603,12 +604,12 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
   server.registerTool(
     "create_account",
     {
-      description: "Crea una cuenta de dinero actual o ahorro con saldo en colones y/o dólares.",
+      description: "Crea una cuenta de dinero actual o ahorro con saldo en la moneda principal y/o dólares.",
       inputSchema: {
         kind: accountKindSchema.optional().describe("Tipo: `available` (disponible hoy: efectivo/día a día) o `savings` (ahorro/colchón, por defecto)."),
         name: z.string().trim().min(1).max(80).describe("Nombre de la cuenta (ej. «Cuenta planilla» o «Ahorro SOS»)."),
         bank: z.string().max(80).optional().describe("Banco o lugar (ej. BAC, BN, Efectivo)."),
-        crc: z.number().finite().min(0).max(1e12).optional().describe("Saldo en colones (CRC). Por defecto 0."),
+        crc: z.number().finite().min(0).max(1e12).optional().describe("Saldo en la moneda principal del presupuesto. Por defecto 0."),
         usd: z.number().finite().min(0).max(1e12).optional().describe("Saldo en dólares (USD). Por defecto 0."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
@@ -637,13 +638,13 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
   server.registerTool(
     "update_account",
     {
-      description: "Edita una cuenta existente por su id o nombre: tipo (disponible/ahorro), nombre, banco o saldos en colones y dólares.",
+      description: "Edita una cuenta existente por su id o nombre: tipo (disponible/ahorro), nombre, banco o saldos en la moneda principal y dólares.",
       inputSchema: {
         account: z.string().trim().min(1).max(80).describe("Id o nombre actual de la cuenta."),
         kind: accountKindSchema.optional().describe("Nuevo tipo: `available` o `savings`."),
         name: z.string().trim().min(1).max(80).optional().describe("Nuevo nombre."),
         bank: z.string().max(80).optional().describe("Nuevo banco o lugar."),
-        crc: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en colones (CRC)."),
+        crc: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en la moneda principal del presupuesto."),
         usd: z.number().finite().min(0).max(1e12).optional().describe("Nuevo saldo en dólares (USD)."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
@@ -701,8 +702,8 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
       description: "Crea una meta de ahorro con monto objetivo, lo ya ahorrado y fecha límite opcional (AAAA-MM).",
       inputSchema: {
         name: z.string().trim().min(1).max(80).describe("Nombre de la meta (ej. «Viaje» o «Fondo de emergencia»)."),
-        target: z.number().finite().min(0).max(1e12).describe("Monto objetivo en colones (CRC)."),
-        saved: z.number().finite().min(0).max(1e12).optional().describe("Monto ya ahorrado en colones (CRC). Por defecto 0."),
+        target: z.number().finite().min(0).max(1e12).describe("Monto objetivo en la moneda principal del presupuesto."),
+        saved: z.number().finite().min(0).max(1e12).optional().describe("Monto ya ahorrado en la moneda principal del presupuesto. Por defecto 0."),
         due: z.string().max(7).optional().describe("Mes límite en formato AAAA-MM, o \"\" si no tiene fecha."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
@@ -730,9 +731,9 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
       inputSchema: {
         goal: z.string().trim().min(1).max(80).describe("Id o nombre actual de la meta."),
         name: z.string().trim().min(1).max(80).optional().describe("Nuevo nombre."),
-        target: z.number().finite().min(0).max(1e12).optional().describe("Nuevo monto objetivo en colones (CRC)."),
-        saved: z.number().finite().min(0).max(1e12).optional().describe("Nuevo monto total ahorrado en colones (CRC)."),
-        addSaved: z.number().finite().positive().max(1e12).optional().describe("Abono en colones (CRC) a sumar al monto ya ahorrado."),
+        target: z.number().finite().min(0).max(1e12).optional().describe("Nuevo monto objetivo en la moneda principal del presupuesto."),
+        saved: z.number().finite().min(0).max(1e12).optional().describe("Nuevo monto total ahorrado en la moneda principal del presupuesto."),
+        addSaved: z.number().finite().positive().max(1e12).optional().describe("Abono en la moneda principal del presupuesto a sumar al monto ya ahorrado."),
         due: z.string().max(7).optional().describe("Nuevo mes límite (AAAA-MM) o \"\" para quitar la fecha."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
@@ -796,9 +797,9 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
       description:
         "Edita la configuración de ingresos mensuales: salario/base fija, extras estimados, impuestos y cargas, días de cobro del mes (1–31; 31 = último día) y base de cálculo para ingresos variables.",
       inputSchema: {
-        fixed: z.number().finite().min(0).max(1e12).optional().describe("Salario o base fija mensual en colones (CRC)."),
-        extras: z.number().finite().min(0).max(1e12).optional().describe("Ingresos extras o estimado variable mensual en colones (CRC)."),
-        taxes: z.number().finite().min(0).max(1e12).optional().describe("Impuestos y cargas mensuales en colones (CRC, se restan)."),
+        fixed: z.number().finite().min(0).max(1e12).optional().describe("Salario o base fija mensual en la moneda principal del presupuesto."),
+        extras: z.number().finite().min(0).max(1e12).optional().describe("Ingresos extras o estimado variable mensual en la moneda principal del presupuesto."),
+        taxes: z.number().finite().min(0).max(1e12).optional().describe("Impuestos y cargas mensuales en la moneda principal del presupuesto (se restan)."),
         payDays: z
           .array(z.number().int().min(1).max(31))
           .max(2)
@@ -847,10 +848,10 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
   server.registerTool(
     "update_variable_income",
     {
-      description: "Edita un ingreso variable registrado por su id (monto en colones, fecha o nota).",
+      description: "Edita un ingreso variable registrado por su id (monto en la moneda principal, fecha o nota).",
       inputSchema: {
         id: z.string().trim().min(1).max(40).describe("Id del ingreso variable a editar."),
-        amount: z.number().finite().positive().max(1e12).optional().describe("Nuevo monto en colones (CRC)."),
+        amount: z.number().finite().positive().max(1e12).optional().describe("Nuevo monto en la moneda principal del presupuesto."),
         date: z.string().optional().describe("Nueva fecha en formato AAAA-MM-DD."),
         note: z.string().max(60).optional().describe("Nueva nota (máx. 60 caracteres)."),
       },
@@ -909,7 +910,7 @@ export function registerCrudTools(server: McpServer, h: McpHelpers, perms: { can
       inputSchema: {
         name: z.string().max(80).optional().describe("Nombre para el saludo en el Resumen."),
         profileKind: z.enum(["salaried", "independent", "mixed"]).optional().describe("Tipo de perfil: salaried (asalariado), independent (independiente) o mixed (mixto)."),
-        exchangeRate: z.number().finite().min(1).max(100000).optional().describe("Tipo de cambio manual (₡ por US$1). Si se define sin `exchangeAuto: true`, cambia a modo manual."),
+        exchangeRate: z.number().finite().min(1).max(100000).optional().describe("Tipo de cambio manual (moneda principal por US$1). Si se define sin `exchangeAuto: true`, cambia a modo manual."),
         exchangeAuto: z.boolean().optional().describe("true para sincronizar con el tipo de cambio oficial del Banco Central; false para usar el valor manual."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },

@@ -11,6 +11,7 @@ import {
   addExpense,
   addIncome,
   applyPayment,
+  baseCurrency,
   cardMetrics,
   debtBalance,
   debtKind,
@@ -109,7 +110,7 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
     "get_summary",
     {
       description:
-        "Devuelve el resumen financiero completo del usuario en colones (CRC): ingresos netos, próximo día de cobro, total asignado, balance, guía 50/30/20, dinero actual (disponible hoy vs. ahorrado), patrimonio neto, colchón de emergencia y gastado vs. presupuestado del mes.",
+        "Devuelve el resumen financiero completo del usuario en la moneda principal del presupuesto (por defecto CRC): ingresos netos, próximo día de cobro, total asignado, balance, guía 50/30/20, dinero actual (disponible hoy vs. ahorrado), patrimonio neto, colchón de emergencia y gastado vs. presupuestado del mes.",
       inputSchema: {
         month: z.string().optional().describe("Mes AAAA-MM para el resumen de gastos (opcional; por defecto el mes actual)."),
       },
@@ -124,7 +125,7 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
       const nw = netWorth(b);
       const sp = monthSpending(b, targetMonth);
       return jsonResult({
-        currency: "CRC",
+        currency: baseCurrency(b),
         exchangeRate: b.exchangeRate,
         profileKind: profileKind(b),
         today,
@@ -161,7 +162,7 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
       const today = localToday();
       const { budget: b } = await loadBudget(db, userId);
       return jsonResult({
-        currency: "CRC",
+        currency: baseCurrency(b),
         exchangeRate: b.exchangeRate,
         exchangeDate: b.exchangeDate ?? null,
         profileKind: profileKind(b),
@@ -205,7 +206,7 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
           note: e.note,
         }));
       return jsonResult({
-        currency: "CRC",
+        currency: baseCurrency(b),
         month: targetMonth,
         summary: {
           spent: sp.spent,
@@ -223,14 +224,14 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
   server.registerTool(
     "get_debts",
     {
-      description: "Devuelve todas las tarjetas de crédito y deudas registradas con saldo en colones y dólares, límite de crédito, crédito disponible, fechas de corte/pago, cuota mensual, tasa anual y últimos pagos.",
+      description: "Devuelve todas las tarjetas de crédito y deudas registradas con saldo en la moneda principal del presupuesto y dólares, límite de crédito, crédito disponible, fechas de corte/pago, cuota mensual, tasa anual y últimos pagos.",
       annotations: { readOnlyHint: true },
     },
     async () => {
       const today = localToday();
       const { budget: b } = await loadBudget(db, userId);
       return jsonResult({
-        currency: "CRC",
+        currency: baseCurrency(b),
         exchangeRate: b.exchangeRate,
         debts: b.debts.map((d) => {
           const kind = debtKind(d);
@@ -272,7 +273,7 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
       const nw = netWorth(b);
       const curMonth = monthOf(localToday());
       return jsonResult({
-        currency: "CRC",
+        currency: baseCurrency(b),
         exchangeRate: b.exchangeRate,
         moneyNow: { available: nw.available, savings: nw.savings, liquid: nw.liquid },
         accounts: b.accounts.map((a) => ({
@@ -299,9 +300,9 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
   server.registerTool(
     "add_expense",
     {
-      description: "Registra un gasto real en colones (CRC). Opcionalmente asócialo a un rubro del presupuesto por su nombre o id.",
+      description: "Registra un gasto real en la moneda principal del presupuesto. Opcionalmente asócialo a un rubro del presupuesto por su nombre o id.",
       inputSchema: {
-        amount: z.number().positive().max(1e12).describe("Monto del gasto en colones (CRC)."),
+        amount: z.number().positive().max(1e12).describe("Monto del gasto en la moneda principal del presupuesto."),
         category: z.string().max(80).optional().describe("Nombre o id de un rubro existente (opcional; si se omite queda sin rubro)."),
         date: z.string().optional().describe("Fecha AAAA-MM-DD (opcional; por defecto hoy)."),
         note: z.string().max(60).optional().describe("Nota corta del gasto (máx. 60 caracteres)."),
@@ -333,9 +334,9 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
   server.registerTool(
     "add_variable_income",
     {
-      description: "Registra un ingreso variable recibido en colones (CRC) — útil para perfiles Independiente o Mixto.",
+      description: "Registra un ingreso variable recibido en la moneda principal del presupuesto — útil para perfiles Independiente o Mixto.",
       inputSchema: {
-        amount: z.number().positive().max(1e12).describe("Monto recibido en colones (CRC)."),
+        amount: z.number().positive().max(1e12).describe("Monto recibido en la moneda principal del presupuesto."),
         date: z.string().optional().describe("Fecha AAAA-MM-DD (opcional; por defecto hoy)."),
         note: z.string().max(60).optional().describe("Descripción corta (ej. cliente o proyecto, máx. 60 caracteres)."),
       },
@@ -357,10 +358,10 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
   server.registerTool(
     "record_debt_payment",
     {
-      description: "Registra un abono a una deuda existente en colones (CRC). Calcula automáticamente los intereses del mes y lo que baja el saldo.",
+      description: "Registra un abono a una deuda existente en la moneda principal del presupuesto. Calcula automáticamente los intereses del mes y lo que baja el saldo.",
       inputSchema: {
         debt: z.string().min(1).max(80).describe("Nombre o id de la deuda a la que se aplica el pago."),
-        amount: z.number().positive().max(1e12).describe("Monto pagado en colones (CRC)."),
+        amount: z.number().positive().max(1e12).describe("Monto pagado en la moneda principal del presupuesto."),
         date: z.string().optional().describe("Fecha AAAA-MM-DD del pago (opcional; por defecto hoy)."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false },
@@ -373,7 +374,7 @@ export function createFinanzasMcpServer(db: D1Database, userId: string, scope: s
         if (!lookup.ok) return { error: lookup.error };
         const found = lookup.item;
         const pv = previewPayment(found, amount, targetDate, b.exchangeRate);
-        if (pv.amount <= 0) return { error: "La deuda ya está en ₡0 o el monto no es válido." };
+        if (pv.amount <= 0) return { error: "La deuda ya está en 0 o el monto no es válido." };
         const updated = applyPayment(found, amount, targetDate, uid(), b.exchangeRate);
         if (updated === found) return { error: "No se pudo registrar el pago (historial de la deuda lleno con fechas más recientes)." };
         const next = { ...b, debts: b.debts.map((d) => (d.id === found.id ? updated : d)) };

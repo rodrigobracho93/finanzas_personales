@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTyped } from "./format";
+import { currencyName, currencySymbol, formatTyped, money } from "./format";
 
 describe("formatTyped", () => {
   it("agrupa miles con punto", () => {
@@ -14,5 +14,14 @@ describe("formatTyped", () => {
   it("ignora letras y ceros a la izquierda", () => {
     expect(formatTyped("ab007")).toBe("7");
     expect(formatTyped("")).toBe("");
+  });
+});
+
+describe("money en guaraníes", () => {
+  it("formatea PYG con el formato paraguayo y sin decimales", () => {
+    expect(money(1234567, "PYG").replace(/\u00a0/g, " ")).toBe("Gs. 1.234.567");
+    expect(money(0, "PYG").replace(/\u00a0/g, " ")).toBe("Gs. 0");
+    expect(currencySymbol("PYG")).toBe("Gs");
+    expect(currencyName("PYG")).toBe("guaraníes");
   });
 });

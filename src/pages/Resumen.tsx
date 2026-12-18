@@ -435,7 +435,7 @@ export function Resumen({ go }: { go: (p: string) => void }) {
   const hasItems = b.essentials.length + b.savings.length + b.luxuries.length + b.debts.length > 0;
   const next =
     t.net === 0 && profileKind(b) !== "salaried" && variableIncome(b, monthOf(localToday())).source === "history"
-      ? { title: "Tu ingreso variable estimado es ₡0", detail: b.incomeBasis === "lowest" ? "Al menos uno de tus últimos meses quedó en ₡0. Anota lo que recibiste o cambia la base a Promedio." : "Anota lo que recibiste en los últimos meses para que el resumen calcule tu presupuesto.", cta: "Ir a ingresos variables", to: "presupuesto" }
+      ? { title: `Tu ingreso variable estimado es ${money(0, baseCur)}`, detail: b.incomeBasis === "lowest" ? `Al menos uno de tus últimos meses quedó en ${money(0, baseCur)}. Anota lo que recibiste o cambia la base a Promedio.` : "Anota lo que recibiste en los últimos meses para que el resumen calcule tu presupuesto.", cta: "Ir a ingresos variables", to: "presupuesto" }
       : t.net === 0
       ? { title: "Registra tus ingresos", detail: "Con lo que ganas cada periodo, el resumen puede calcular todo lo demás.", cta: "Ir a Presupuesto", to: "presupuesto" }
       : !hasItems

@@ -1,7 +1,7 @@
 import { Calendar, CreditCard } from "lucide-react";
 import { baseCurrency, cardMetrics, debtBalance, debtKind, debtsWithoutPayment, localToday, monthsToPayoff, nextPayday, secondaryCurrency, sum, toDisplay } from "../shared/calc";
 import { uid } from "../shared/defaults";
-import { formatNextPayday, money, months, percent } from "../shared/format";
+import { currencyName, currencySymbol, formatNextPayday, money, months, percent } from "../shared/format";
 import type { DebtKind } from "../shared/schema";
 import { AddButton, AmountField, Card, DeleteButton, Empty, NumberField, SelectField, Stat, TextField } from "../ui/primitives";
 import { DebtPayments } from "@/components/DebtPayments";
@@ -65,7 +65,7 @@ export function Deudas() {
         )}
         <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
           <li>
-            <strong className="font-medium text-foreground">Tarjetas de crédito:</strong> anota tu saldo en colones y dólares, tu límite y fechas de corte/pago. Si la pagas de contado cada mes, marca esa opción para no duplicar gastos en tu presupuesto.
+            <strong className="font-medium text-foreground">Tarjetas de crédito:</strong> anota tu saldo en {currencyName(baseCur)} y dólares, tu límite y fechas de corte/pago. Si la pagas de contado cada mes, marca esa opción para no duplicar gastos en tu presupuesto.
           </li>
           <li>
             <strong className="font-medium text-foreground">Préstamos o saldo a cuotas:</strong> anota lo que debes hoy, lo que pagas al mes y la tasa anual para calcular en cuánto tiempo sales de ella.
@@ -109,8 +109,8 @@ export function Deudas() {
                 <>
                   <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <label className="block text-xs font-medium text-muted-foreground">
-                      Saldo en colones
-                      <NumberField className="mt-1" label="Saldo en colones" prefix="₡" value={d.balance} onChange={(v) => patch(d.id, { balance: v })} />
+                      Saldo en {currencyName(baseCur)}
+                      <NumberField className="mt-1" label={`Saldo en ${currencyName(baseCur)}`} prefix={currencySymbol(baseCur)} value={d.balance} onChange={(v) => patch(d.id, { balance: v })} />
                     </label>
                     <label className="block text-xs font-medium text-muted-foreground">
                       Saldo en dólares
@@ -227,7 +227,7 @@ export function Deudas() {
                   )}
                   {d.payment > 0 && bal <= 0 && !(d.payments?.length) && (
                     <p role="status" className="mt-3 rounded-xl bg-[var(--fy-rose-bg)] px-3 py-2 text-sm text-[var(--fy-rose)]">
-                      Tienes un pago mensual pero lo que debes está en ₡0. Si escribiste el saldo total en «Lo que pagas al mes», muévelo a «Lo que debes hoy». Si ya la pagaste, pon el pago en 0 o quita la deuda.
+                      Tienes un pago mensual pero lo que debes está en {money(0, baseCur)}. Si escribiste el saldo total en «Lo que pagas al mes», muévelo a «Lo que debes hoy». Si ya la pagaste, pon el pago en 0 o quita la deuda.
                     </p>
                   )}
                   {bal > 0 && d.payment > bal && (

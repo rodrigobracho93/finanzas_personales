@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { addIncome, localToday, monthOf, removeIncome, toDisplay, variableIncome } from "../shared/calc";
+import { addIncome, baseCurrency, localToday, monthOf, removeIncome, secondaryCurrency, toDisplay, variableIncome } from "../shared/calc";
 import { uid } from "../shared/defaults";
 import { money } from "../shared/format";
 import { MAX_INCOMES, fitsBodyLimit, isValidIsoDate, type IncomeBasis } from "../shared/schema";
@@ -30,7 +30,10 @@ export function VariableIncomes() {
   const [tooBig, setTooBig] = useState(false);
   const [saved, setSaved] = useState("");
 
-  const show = (crc: number) => money(toDisplay(crc, "monthly", view.currency, b.exchangeRate), view.currency);
+  const baseCur = baseCurrency(b);
+  const secCur = secondaryCurrency(baseCur);
+  const activeCur = view.currency === baseCur || view.currency === secCur ? view.currency : baseCur;
+  const show = (amt: number) => money(toDisplay(amt, "monthly", activeCur, b.exchangeRate, baseCur), activeCur);
   const vi = variableIncome(b, month);
   const incomes = b.incomes ?? [];
   const dateOk = isValidIsoDate(date) && date >= "2000-01-01";

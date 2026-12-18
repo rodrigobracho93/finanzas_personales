@@ -1,6 +1,6 @@
 import { accountKind, baseCurrency, emergencyCoverage, hasAssets, netWorth, secondaryCurrency, toDisplay } from "../shared/calc";
 import { uid } from "../shared/defaults";
-import { money } from "../shared/format";
+import { currencyName, currencySymbol, money } from "../shared/format";
 import type { AccountKind, Asset } from "../shared/schema";
 import { AddButton, AmountField, Card, CardHead, DeleteButton, Empty, NumberField, SelectField, Stat, TextField } from "../ui/primitives";
 import { SavingsGoals } from "../components/SavingsGoals";
@@ -89,7 +89,7 @@ export function Ahorros() {
                   </div>
                   <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <TextField label="Banco o lugar" placeholder={kind === "available" ? "Banco, SINPE o efectivo" : "Banco"} value={a.bank} onChange={(v) => patchAcc(a.id, { bank: v })} />
-                    <NumberField label="Monto en colones" prefix="₡" value={a.crc} onChange={(v) => patchAcc(a.id, { crc: v })} />
+                    <NumberField label={`Monto en ${currencyName(baseCur)}`} prefix={currencySymbol(baseCur)} value={a.crc} onChange={(v) => patchAcc(a.id, { crc: v })} />
                     <NumberField label="Monto en dólares" prefix="$" value={a.usd} onChange={(v) => patchAcc(a.id, { usd: v })} />
                   </div>
                 </li>

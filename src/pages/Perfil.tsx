@@ -3,7 +3,7 @@ import { Check, Copy, Download, Link2, Monitor, Moon, Sun, TriangleAlert, Upload
 import { Card, CardHead, SelectField, TextField } from "../ui/primitives";
 import { ViewHead } from "@/components/ui/fy";
 import { ProfileKindPicker } from "@/components/ProfileOnboarding";
-import { baseCurrency, localToday, profileKind, setGuideHidden } from "../shared/calc";
+import { baseCurrency, DEFAULT_EXCHANGE_RATES, localToday, profileKind, setGuideHidden } from "../shared/calc";
 import { CURRENCY_META } from "../shared/format";
 import { CURRENCIES, budgetSchema, fitsBodyLimit, type BaseCurrency } from "../shared/schema";
 import { useBudget, useStore } from "../store";
@@ -194,7 +194,7 @@ function BackupCard() {
 
 export function Perfil({ go }: { go: (p: string) => void }) {
   const b = useBudget();
-  const { update, setView } = useStore();
+  const { update, setView, officialRate } = useStore();
   const setName = (name: string) => update((x) => ({ ...x, profile: { ...x.profile, name } }));
   const curBase = baseCurrency(b);
   const currencyOptions = CURRENCIES.map((c) => ({ value: c, label: CURRENCY_META[c].label }));
@@ -215,7 +215,12 @@ export function Perfil({ go }: { go: (p: string) => void }) {
           value={curBase}
           onChange={(v) => {
             const next = v as BaseCurrency;
-            update((x) => ({ ...x, baseCurrency: next, exchangeAuto: next === "CRC" }));
+            update((x) => ({
+              ...x,
+              baseCurrency: next,
+              exchangeAuto: next === "CRC",
+              exchangeRate: next === "CRC" && officialRate ? officialRate.venta : DEFAULT_EXCHANGE_RATES[next],
+            }));
             setView({ currency: next });
           }}
           options={currencyOptions}

@@ -1,5 +1,11 @@
 # Changelog
 
+## [No publicado]
+
+- Soporte para el guaraní paraguayo (`PYG`) como moneda principal: formato `Gs. 1.234.567`, tipo de cambio orientativo inicial y etiquetas de montos adaptadas a la moneda elegida.
+- Conversión de montos corregida en deudas, metas de ahorro e ingresos variables cuando la moneda principal no es el colón costarricense.
+- El servidor MCP ahora informa la moneda principal real del presupuesto en lugar de asumir siempre `CRC`.
+
 ## [1.0.0] — 2026-12-15
 
 - Primera publicación open source bajo licencia MIT.

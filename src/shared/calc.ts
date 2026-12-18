@@ -6,6 +6,19 @@ export type Currency = BaseCurrency;
 export const baseCurrency = (b: Pick<Budget, "baseCurrency">): BaseCurrency => b.baseCurrency ?? "CRC";
 export const secondaryCurrency = (base: BaseCurrency): BaseCurrency => (base === "USD" ? "EUR" : "USD");
 
+/** Tipo de cambio orientativo al elegir una moneda principal (moneda principal por 1 USD; si es USD, USD por 1 EUR). */
+export const DEFAULT_EXCHANGE_RATES: Record<BaseCurrency, number> = {
+  CRC: 445,
+  USD: 1.17,
+  EUR: 0.85,
+  MXN: 18.5,
+  COP: 4000,
+  CLP: 950,
+  PEN: 3.7,
+  ARS: 1500,
+  PYG: 7300,
+};
+
 export const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 const sumItems = (xs: readonly Item[]) => sum(xs.map((x) => x.monthly));
 

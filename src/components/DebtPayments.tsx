@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { applyPayment, debtBalance, debtProgress, periodFactor, previewPayment, removePayment, toDisplay, totalPayments } from "../shared/calc";
+import { applyPayment, baseCurrency, debtBalance, debtProgress, periodFactor, previewPayment, removePayment, secondaryCurrency, toDisplay, totalPayments } from "../shared/calc";
 import { uid } from "../shared/defaults";
 import { money } from "../shared/format";
 import { MAX_PAYMENTS, MAX_TOTAL_PAYMENTS, fitsBodyLimit, isValidIsoDate, type Budget, type Debt } from "../shared/schema";
@@ -29,7 +29,10 @@ export function DebtPayments({ debt: d }: { debt: Debt }) {
   const [amount, setAmount] = useState(0);
   const [date, setDate] = useState(today);
 
-  const show = (crc: number) => money(toDisplay(crc, "monthly", view.currency, b.exchangeRate), view.currency);
+  const baseCur = baseCurrency(b);
+  const secCur = secondaryCurrency(baseCur);
+  const activeCur = view.currency === baseCur || view.currency === secCur ? view.currency : baseCur;
+  const show = (amt: number) => money(toDisplay(amt, "monthly", activeCur, b.exchangeRate, baseCur), activeCur);
   const progress = debtProgress(d);
   const payments = d.payments ?? [];
   const max = today();

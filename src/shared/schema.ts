@@ -127,7 +127,7 @@ export const resourceSchema = z.object({
 export const GUIDE_SKIPPABLE = ["debts", "saved"] as const;
 export type GuideSkippable = (typeof GUIDE_SKIPPABLE)[number];
 
-export const CURRENCIES = ["CRC", "USD", "EUR", "MXN", "COP", "CLP", "PEN", "ARS"] as const;
+export const CURRENCIES = ["CRC", "USD", "EUR", "MXN", "COP", "CLP", "PEN", "ARS", "PYG"] as const;
 export type BaseCurrency = (typeof CURRENCIES)[number];
 
 export const budgetSchema = z.object({
