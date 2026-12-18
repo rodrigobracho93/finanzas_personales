@@ -7,6 +7,7 @@ import {
   PiggyBank,
   Receipt,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   UserRound,
   Users,
@@ -128,6 +129,18 @@ const GUIDE: { icon: LucideIcon; title: string; intro: string; steps: string[]; 
     tip: "Escribe los montos en guaraníes, sin puntos ni símbolos: por ejemplo, para dos millones escribe 2000000 y la app lo mostrará como Gs. 2.000.000.",
   },
   {
+    icon: Smartphone,
+    title: "Instalar la app en tu dispositivo",
+    intro: "Puedes usar Finanzas como una app instalada, sin abrir el navegador, en celular o computadora.",
+    steps: [
+      "En Android (Chrome o Edge): toca «Instalar app» (arriba o en Perfil) o abre el menú ⋮ del navegador y elige «Instalar app» o «Añadir a pantalla de inicio».",
+      "En iPhone o iPad (Safari): toca el botón Compartir (cuadro con la flecha hacia arriba), elige «Añadir a pantalla de inicio» y toca «Añadir».",
+      "En Windows, macOS, Linux o ChromeOS (Chrome o Edge): pulsa el icono de instalar en la barra de direcciones o el botón «Instalar app». En Safari de macOS: Archivo → «Añadir a la barra de apps».",
+      "Cuando ya está instalada, se abre en su propia ventana y aparece en tu pantalla de inicio o menú de aplicaciones. El botón «Instalar app» desaparece.",
+    ],
+    tip: "La app guarda una copia de lo esencial para que puedas abrirla aunque falle el internet; para guardar cambios igual necesitas conexión.",
+  },
+  {
     icon: Sparkles,
     title: "Opciones avanzadas: conectar con una IA (MCP)",
     intro: "Permite que una inteligencia artificial consulte tu presupuesto o anote gastos por ti.",
@@ -199,7 +212,11 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "¿Puedo usar la app desde el celular?",
-    a: "Sí. La interfaz se adapta a pantallas pequeñas: abajo verás una barra con las secciones principales y el botón «Más» para el resto.",
+    a: "Sí. La interfaz se adapta a pantallas pequeñas y además puedes instalarla como app: en Android desde el botón «Instalar app» y en iPhone/iPad desde Compartir → «Añadir a pantalla de inicio».",
+  },
+  {
+    q: "¿Cómo la instalo como app en mi computadora?",
+    a: "En Chrome o Edge pulsa el icono de instalar en la barra de direcciones o el botón «Instalar app». Se abrirá en su propia ventana y aparecerá en tu menú de aplicaciones.",
   },
   {
     q: "¿Qué significa la raya en la barra de gastos?",

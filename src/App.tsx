@@ -19,6 +19,7 @@ import { Ahorros } from "@/pages/Ahorros";
 import { Perfil } from "@/pages/Perfil";
 import { Admin } from "@/pages/Admin";
 import { Ayuda } from "@/pages/Ayuda";
+import { InstallAppButton } from "@/components/InstallApp";
 
 const readHash = (): PageId => {
   const h = location.hash.replace("#/", "").replace("#", "");
@@ -153,6 +154,7 @@ function Shell() {
             </span>
             <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
               <SaveBadge status={status} />
+              <InstallAppButton compact />
               <motion.button
                 type="button"
                 whileHover={{ y: -2 }}

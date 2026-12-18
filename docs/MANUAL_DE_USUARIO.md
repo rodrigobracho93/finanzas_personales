@@ -187,7 +187,10 @@ Escríbelos en guaraníes, sin símbolos: por ejemplo, `2000000` se muestra como
 Perfil → Respaldo de tus datos → Descargar respaldo (JSON). Para recuperarla: Importar respaldo.
 
 **¿Puedo usar la app desde el celular?**
-Sí. Abajo verás una barra con las secciones principales y el botón «Más» para el resto.
+Sí. Abajo verás una barra con las secciones principales y el botón «Más» para el resto. Además puedes instalarla como app (ver sección 11).
+
+**¿Puedo instalarla como app en mi celular o computadora?**
+Sí. En Android usa el botón «Instalar app» o el menú del navegador; en iPhone/iPad usa Compartir → «Añadir a pantalla de inicio»; en Chrome/Edge de computadora usa el icono de instalar de la barra de direcciones o el botón «Instalar app».
 
 **¿Qué significa la raya en la barra de gastos?**
 Marca cuánto del mes ya pasó. Si la barra de gasto la supera, vas gastando más rápido de lo que avanza el mes.
@@ -218,3 +221,30 @@ Por ahora no hay recuperación automática por correo. Si tu cuenta está vincul
 - **No puedo iniciar sesión:** revisa el correo y la contraseña (úsala con el ojito), y verifica que el código de seguridad sea correcto. Si dice que el código expiró, pide otro.
 - **Veo la app en solo lectura:** tu rol es «Solo lectura»; pide a un administrador que lo cambie si necesitas editar.
 - **Necesito ayuda con Cloudflare, Google o el despliegue:** consulta el `README.md` del proyecto, sección de despliegue y variables de entorno.
+
+---
+
+## 11. Instalar Finanzas como app
+
+Finanzas se puede instalar como una aplicación en cualquier dispositivo, sin pasar por una tienda de apps. Una vez instalada se abre en su propia ventana con su ícono y aparece en tu pantalla de inicio o menú de aplicaciones.
+
+### Android (Chrome o Edge)
+1. Pulsa **Instalar app** en la barra superior o en **Perfil → Instalar app**.
+2. Si aparece el aviso del navegador, elige **Instalar**.
+3. Si no aparece, abre el menú `⋮` y elige **Instalar app** o **Añadir a pantalla de inicio**.
+
+### iPhone o iPad (Safari)
+1. Abre la app en **Safari**.
+2. Toca el botón **Compartir** (el cuadro con la flecha hacia arriba).
+3. Desliza y elige **Añadir a pantalla de inicio**.
+4. Toca **Añadir**. La app aparecerá en tu pantalla de inicio.
+
+### Windows, macOS, Linux o ChromeOS (Chrome o Edge)
+1. En la barra de direcciones pulsa el **icono de instalar** (una pantalla con una flecha), o abre el menú y elige **Instalar Finanzas**.
+2. Confirma **Instalar**. La app se abrirá en su propia ventana.
+3. En macOS con Safari 17 o superior: menú **Archivo → Añadir a la barra de apps**.
+
+### Después de instalarla
+- El botón **Instalar app** desaparece y en **Perfil** verás «La app ya está instalada en este dispositivo».
+- El service worker guarda una copia de lo esencial para que la app abra aunque falle el internet. Para iniciar sesión y guardar cambios necesitas conexión.
+- En Android, al mantener pulsado el ícono de la app aparecen accesos directos: **Anotar gasto**, **Presupuesto** y **Resumen**.

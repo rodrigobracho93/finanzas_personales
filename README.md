@@ -25,6 +25,7 @@ Incluye un servidor MCP (`/mcp`) con 31 herramientas para consultar tu estado fi
 - **Deudas y tarjetas:** préstamos y tarjetas de crédito en guaraníes, límite de crédito, crédito disponible, días de corte y pago límite, opción de pago de contado e historial de abonos con cálculo de intereses.
 - **Dinero y ahorros:** cuentas separadas entre dinero disponible hoy y ahorro (solo el ahorro suma al colchón de emergencia), metas con fecha límite y bienes.
 - **Perfil:** tema automático/claro/oscuro, 12 colores de acento guardados por usuario en su cuenta, y exportación e importación de respaldos en JSON.
+- **Instalable (PWA):** se puede instalar como app en Android, iPhone/iPad, Windows, macOS, Linux y ChromeOS, con ícono propio, ventana independiente, accesos directos y soporte básico sin conexión.
 - **Servidor MCP (`/mcp`):** 31 herramientas (lectura, creación, edición, movimiento de gastos en lote y borrado) usando Streamable HTTP.
 
 ## Stack
@@ -45,6 +46,17 @@ npm run dev
 ```
 
 Abre `http://localhost:5173`. La app arranca limpia, sin datos precargados. En local puedes registrarte con correo y contraseña (Turnstile se salta en `localhost` con `DEV_BYPASS_TURNSTILE=true`).
+
+## Instalar como app (PWA)
+
+La app incluye manifiesto (`public/site.webmanifest`), íconos y un service worker (`public/sw.js`), por lo que el navegador permite instalarla como aplicación:
+
+- **Android (Chrome/Edge):** pulsa **Instalar app** en la barra superior o en Perfil, o abre el menú `⋮` → **Instalar app** / **Añadir a pantalla de inicio**.
+- **iPhone/iPad (Safari):** **Compartir** → **Añadir a pantalla de inicio** → **Añadir**.
+- **Windows, macOS, Linux o ChromeOS (Chrome/Edge):** icono de instalar en la barra de direcciones, o menú → **Instalar Finanzas**. En Safari 17+ de macOS: **Archivo → Añadir a la barra de apps**.
+- **iOS/Android:** la barra superior muestra **Instalar app** cuando el navegador ofrece instalación nativa; si no, abre las instrucciones para tu dispositivo.
+- **Sin conexión:** el service worker guarda lo esencial para abrir la app; para guardar cambios y autenticarte necesitas conexión.
+- En producción la PWA requiere HTTPS (en `localhost` funciona en desarrollo).
 
 ## Manual de usuario
 

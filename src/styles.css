@@ -93,6 +93,10 @@ body {
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  /* Áreas seguras en apps instaladas (móviles con notch/barra de gestos). */
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 .num {
   font-variant-numeric: tabular-nums;

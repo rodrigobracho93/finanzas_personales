@@ -3,6 +3,7 @@ import { Check, Copy, Download, KeyRound, Link2, LoaderCircle, LockKeyhole, LogO
 import { Card, CardHead, DeleteButton, TextField } from "../ui/primitives";
 import { ViewHead } from "@/components/ui/fy";
 import { ProfileKindPicker } from "@/components/ProfileOnboarding";
+import { InstallAppCard } from "@/components/InstallApp";
 import { localToday, profileKind, setGuideHidden } from "../shared/calc";
 import { budgetSchema, fitsBodyLimit } from "../shared/schema";
 import { useBudget, useStore } from "../store";
@@ -413,6 +414,8 @@ export function Perfil({ go }: { go: (p: string) => void }) {
       <ViewHead title="Perfil" sub="Tu cuenta, tu nombre y el aspecto de la app." id="fy-h-perfil" />
 
       <AccountCard />
+
+      <InstallAppCard />
 
       <Card>
         <CardHead title="Tu nombre" hint="Se usa para saludarte en el Resumen." />

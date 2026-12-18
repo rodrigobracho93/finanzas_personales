@@ -3,6 +3,7 @@
 ## [No publicado]
 
 - La app queda en **modo solo guaraníes (`Gs`)**: se eliminan el selector de moneda, los dólares, el tipo de cambio y los campos en dólares de cuentas y tarjetas. Los presupuestos existentes se migran a `PYG` y los montos antiguos en USD se ignoran.
+- **PWA instalable** en Android, iPhone/iPad, Windows, macOS, Linux y ChromeOS: manifiesto completo, service worker con caché básica sin conexión, íconos, accesos directos, botón «Instalar app» con instrucciones por dispositivo y áreas seguras para móviles.
 - Cuentas de usuario con registro e inicio de sesión por correo/contraseña y por Google, sesiones con cookie `HttpOnly`.
 - Roles (`admin`, `editor`, `viewer`): administración de usuarios, suspensión de cuentas y protección del último administrador.
 - Aprobación del administrador para opciones avanzadas: conexión MCP/IA y tokens MCP por usuario (revocables, con scopes según el rol).
