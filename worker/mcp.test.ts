@@ -1,42 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "./index";
-
-function fakeDB() {
-  const budgets = new Map<string, { data: string; version: number; updated_at: string }>();
-  const db = {
-    prepare(sql: string) {
-      return {
-        bind(...a: any[]) {
-          return {
-            async first() {
-              const r = budgets.get(a[0]);
-              return r ? { ...r } : null;
-            },
-            async run() {
-              if (sql.startsWith("INSERT INTO budget")) {
-                if (budgets.has(a[0])) return { meta: { changes: 0 } };
-                budgets.set(a[0], { data: a[1], version: 1, updated_at: a[2] });
-                return { meta: { changes: 1 } };
-              }
-              if (sql.startsWith("UPDATE budget")) {
-                const r = budgets.get(a[2]);
-                if (!r || r.version !== a[3]) return { meta: { changes: 0 } };
-                budgets.set(a[2], { data: a[0], version: r.version + 1, updated_at: a[1] });
-                return { meta: { changes: 1 } };
-              }
-              throw new Error("run no esperado: " + sql);
-            },
-          };
-        },
-      };
-    },
-  };
-  return { db, budgets };
-}
+import { createFakeDB } from "./fake-d1";
 
 const ORIGIN = "https://budget.example.com";
 const TOKEN = "test-mcp-token-123456";
-let fake: ReturnType<typeof fakeDB>;
+let fake: ReturnType<typeof createFakeDB>;
 const env = (overrides: Record<string, unknown> = {}) => ({ DB: fake.db, MCP_TOKEN: TOKEN, ASSETS: { fetch: async () => new Response("spa") }, ...overrides });
 
 async function mcpCall(token: string | null, body: unknown, envOverrides: Record<string, unknown> = {}) {
@@ -47,7 +15,7 @@ async function mcpCall(token: string | null, body: unknown, envOverrides: Record
 }
 
 beforeEach(() => {
-  fake = fakeDB();
+  fake = createFakeDB();
 });
 
 describe("Servidor MCP en modo self-hosted", () => {

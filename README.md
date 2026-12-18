@@ -44,7 +44,32 @@ npm run db:migrate:local
 npm run dev
 ```
 
-Abre `http://localhost:5173`. La app arranca limpia, sin datos precargados.
+Abre `http://localhost:5173`. La app arranca limpia, sin datos precargados. En local puedes registrarte con correo y contraseña (Turnstile se salta en `localhost` con `DEV_BYPASS_TURNSTILE=true`).
+
+## Cuentas, roles y acceso
+
+- **Registro con correo y contraseña** o **inicio de sesión con Google** (opcional, se activa con `GOOGLE_CLIENT_ID`).
+- **El primer usuario registrado es administrador.** También puedes definir administradores por correo con `ADMIN_EMAILS` (se aplica a correos verificados por Google).
+- **Roles:**
+  - `admin`: gestiona usuarios, roles, suspensiones y aprobación de opciones avanzadas.
+  - `editor`: usa la app y edita su presupuesto.
+  - `viewer`: solo lectura de su presupuesto.
+- **Opciones avanzadas (MCP/IA):** cada usuario necesita que un administrador apruebe sus opciones avanzadas para ver el endpoint y crear tokens MCP (máximo 5 activos). El administrador las tiene aprobadas siempre.
+- **Anti-bots:** en producción el registro e inicio de sesión con correo exigen Cloudflare Turnstile (`TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`); si faltan, la ruta responde `503` (falla cerrado). Además hay límite de intentos por IP/correo, un campo honeypot y verificación de los tokens de Google.
+- **Sesiones:** cookie `HttpOnly`, `SameSite=Lax`, segura en HTTPS, con duración de 30 días.
+
+### Variables de entorno (`.dev.vars` en local / `wrangler secret put` en producción)
+
+| Variable | Uso |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | Client ID de OAuth 2.0 (Web) para el botón de Google. |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | Claves de Cloudflare Turnstile (obligatorias en producción para correo/contraseña). |
+| `ADMIN_EMAILS` | Correos separados por coma que serán admin al entrar con Google. |
+| `DEV_BYPASS_TURNSTILE=true` | Solo local: salta Turnstile en `localhost`. |
+| `MCP_TOKEN` | Token MCP global heredado (opcional); actúa como el primer administrador activo. |
+| `DEV_BYPASS_AUTH=true` | Solo local: permite `/mcp` en `localhost` sin token. |
+
+En Google Cloud Console crea un **ID de cliente de OAuth 2.0 (Aplicación web)** y agrega `http://localhost:5173` y tu dominio de producción en **Orígenes autorizados de JavaScript**. En Cloudflare crea un widget de Turnstile para tu dominio.
 
 ## Pruebas y compilación
 
@@ -65,9 +90,13 @@ npm run build
    ```bash
    npm run db:migrate:remote
    ```
-4. Si quieres usar el servidor MCP en producción, guarda un token largo y aleatorio como secreto del Worker:
+4. Configura los secretos del Worker (recomendado/obligatorio según el caso):
    ```bash
-   openssl rand -base64 32
+   npx wrangler secret put TURNSTILE_SITE_KEY
+   npx wrangler secret put TURNSTILE_SECRET_KEY
+   npx wrangler secret put GOOGLE_CLIENT_ID
+   npx wrangler secret put ADMIN_EMAILS
+   # Opcional (modo heredado para MCP):
    npx wrangler secret put MCP_TOKEN
    ```
 5. Despliega:
@@ -75,11 +104,11 @@ npm run build
    npm run deploy
    ```
 
-> Nota: esta edición open source corre en modo usuario único (sin login integrado). Si la despliegas en una URL pública de Cloudflare, protégela delante con Cloudflare Access o el mecanismo de acceso que prefieras.
+> Nota: el primer usuario que se registre será administrador (hereda el presupuesto de la versión de un solo usuario si existía). Sin `TURNSTILE_SECRET_KEY` el registro/login con correo queda bloqueado en producción; el acceso con Google funciona si configuras `GOOGLE_CLIENT_ID`.
 
 ## Conectar el servidor MCP
 
-El endpoint vive en `/mcp` y espera el encabezado `Authorization: Bearer <MCP_TOKEN>` (en `localhost`, con `DEV_BYPASS_AUTH=true` en `.dev.vars`, funciona sin token).
+El endpoint vive en `/mcp` y espera el encabezado `Authorization: Bearer <token>`. Cada usuario con opciones avanzadas aprobadas puede crear sus propios tokens en **Perfil → Opciones avanzadas** (se muestra una sola vez; los de rol `viewer` son de solo lectura y no se pueden crear desde la web). También se mantiene el `MCP_TOKEN` global heredado, que actúa como el primer administrador activo. En `localhost`, con `DEV_BYPASS_AUTH=true` en `.dev.vars`, funciona sin token.
 
 Ejemplo para Claude Desktop usando `mcp-remote`:
 
@@ -92,7 +121,7 @@ Ejemplo para Claude Desktop usando `mcp-remote`:
         "mcp-remote",
         "https://tu-worker.workers.dev/mcp",
         "--header",
-        "Authorization: Bearer TU_MCP_TOKEN"
+        "Authorization: Bearer TU_TOKEN_MCP"
       ]
     }
   }

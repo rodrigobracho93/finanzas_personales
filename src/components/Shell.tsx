@@ -1,10 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
-import { CreditCard, Ellipsis, LayoutDashboard, PiggyBank, Receipt, UserRound, Wallet, X, type LucideIcon } from "lucide-react";
+import { CreditCard, Ellipsis, LayoutDashboard, PiggyBank, Receipt, ShieldCheck, UserRound, Wallet, X, type LucideIcon } from "lucide-react";
 import { Logo } from "@/ui/Logo";
 import { E_INOUT, E_OUT } from "@/components/ui/fy";
 
-export type PageId = "resumen" | "presupuesto" | "gastos" | "deudas" | "ahorros" | "perfil";
+export type PageId = "resumen" | "presupuesto" | "gastos" | "deudas" | "ahorros" | "perfil" | "admin";
 
 interface NavItem {
   id: PageId;
@@ -24,7 +24,14 @@ export const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
       { id: "ahorros", label: "Dinero y ahorros", icon: PiggyBank },
     ],
   },
-  { id: "general", label: "General", items: [{ id: "perfil", label: "Perfil", icon: UserRound }] },
+  {
+    id: "general",
+    label: "General",
+    items: [
+      { id: "perfil", label: "Perfil", icon: UserRound },
+      { id: "admin", label: "Usuarios", icon: ShieldCheck },
+    ],
+  },
 ];
 export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
@@ -34,13 +41,16 @@ export function Sidebar({
   periodLabel,
   balanceText,
   assignedPct,
+  isAdmin = false,
 }: {
   page: PageId;
   onGo: (p: PageId) => void;
   periodLabel: string;
   balanceText: string;
   assignedPct: number;
+  isAdmin?: boolean;
 }) {
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => n.id !== "admin" || isAdmin) })).filter((g) => g.items.length > 0);
   const reduce = useReducedMotion();
   const [scope, run] = useAnimate<HTMLSpanElement>();
   const refs = useRef<Partial<Record<PageId, HTMLButtonElement | null>>>({});
@@ -77,7 +87,7 @@ export function Sidebar({
       </div>
       <div className="relative mt-8">
         <span ref={scope} aria-hidden="true" className="pointer-events-none absolute top-0 left-0 z-[1] h-10 w-[5px] origin-center rounded-r-md bg-[var(--fy-700)] opacity-0" />
-        {NAV_GROUPS.map((g, gi) => (
+        {groups.map((g, gi) => (
           <nav key={g.id} aria-labelledby={`fy-nav-${g.id}`} className={gi ? "mt-5" : ""}>
             <p id={`fy-nav-${g.id}`} className="px-7 pb-3 text-xs font-medium tracking-[0.06em] text-[var(--fy-faint)] uppercase">
               {g.label}
@@ -124,9 +134,9 @@ export function Sidebar({
 
 const PHONE_IDS: PageId[] = ["resumen", "gastos", "presupuesto", "deudas"];
 const PHONE_MAIN = NAV.filter((n) => PHONE_IDS.includes(n.id));
-const PHONE_MORE = NAV.filter((n) => !PHONE_IDS.includes(n.id));
 
-export function TabBar({ page, onGo }: { page: PageId; onGo: (p: PageId) => void }) {
+export function TabBar({ page, onGo, isAdmin = false }: { page: PageId; onGo: (p: PageId) => void; isAdmin?: boolean }) {
+  const phoneMore = NAV.filter((n) => !PHONE_IDS.includes(n.id) && (isAdmin || n.id !== "admin"));
   const [open, setOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
@@ -217,7 +227,7 @@ export function TabBar({ page, onGo }: { page: PageId; onGo: (p: PageId) => void
               </button>
             </div>
             <ul className="grid gap-0.5">
-              {PHONE_MORE.map((n) => {
+              {phoneMore.map((n) => {
                 const on = n.id === page;
                 const Icon = n.icon;
                 return (

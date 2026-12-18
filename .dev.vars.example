@@ -1,7 +1,25 @@
-# Opcional: token Bearer para proteger el servidor MCP (/mcp).
-# Genera uno con: openssl rand -base64 32
-# En producción es obligatorio si quieres usar /mcp (sin él, /mcp responde 503).
+# ── Servidor MCP (/mcp) ──
+# Opcional (modo heredado): token Bearer global. Con cuentas, lo recomendable es crear
+# tokens MCP por usuario desde Perfil (requieren aprobación del administrador).
 # MCP_TOKEN=cambia-este-token-largo-y-aleatorio
 
-# Solo desarrollo local: permite usar /mcp en localhost sin MCP_TOKEN.
+# Solo desarrollo local: permite usar /mcp en localhost sin token.
 DEV_BYPASS_AUTH=true
+
+# ── Inicio de sesión con Google ──
+# Client ID de OAuth 2.0 (Web) de Google Cloud Console. Sin esto, el botón de Google no aparece.
+# Agrega http://localhost:5173 y tu dominio de producción en "Orígenes autorizados de JavaScript".
+# GOOGLE_CLIENT_ID=tu-client-id.apps.googleusercontent.com
+
+# ── Protección anti-bots (Cloudflare Turnstile) ──
+# Obligatoria en producción para registro/login con correo (si falta, responde 503).
+# Crea un widget en https://dash.cloudflare.com/?to=/:account/turnstile
+# TURNSTILE_SITE_KEY=0x4AAAAAAA...
+# TURNSTILE_SECRET_KEY=0x4AAAAAAA...
+# Solo desarrollo local: salta Turnstile en localhost/127.0.0.1.
+DEV_BYPASS_TURNSTILE=true
+
+# ── Administradores ──
+# Correos separados por coma que serán admin al iniciar sesión con Google (correo verificado).
+# El primer usuario registrado en una instalación nueva siempre es admin.
+# ADMIN_EMAILS=tu@correo.com,otra@correo.com

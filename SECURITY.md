@@ -8,6 +8,9 @@ Incluye los pasos para reproducirlo, el archivo afectado y el impacto esperado.
 
 ## Notas de despliegue
 
-- Esta versión open source corre sin sistema de cuentas propio. Si la expones en internet, protégela con Cloudflare Access u otro control de acceso.
-- El endpoint `/mcp` falla cerrado (`503`) si no configuras el secreto `MCP_TOKEN` con `wrangler secret put MCP_TOKEN`.
+- La app incluye cuentas propias (correo/contraseña y Google), roles (`admin`, `editor`, `viewer`) y sesiones con cookie `HttpOnly`/`SameSite=Lax`.
+- **Anti-bots:** en producción configura `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`. Si falta el secreto, el registro e inicio de sesión con correo responden `503` (falla cerrado). `DEV_BYPASS_TURNSTILE=true` solo se acepta en `localhost`/`127.0.0.1`.
+- El primer usuario registrado es administrador. Define `ADMIN_EMAILS` para designar administradores adicionales al entrar con Google (solo aplica a correos verificados por Google).
+- El endpoint `/mcp` exige un token por usuario aprobado para opciones avanzadas o el `MCP_TOKEN` global heredado; sin ninguno configurado responde `503`.
+- Las opciones avanzadas (MCP/IA y creación de tokens) requieren aprobación explícita de un administrador.
 - Nunca subas archivos `.dev.vars`, `.env` ni respaldos JSON con tus datos reales al repositorio.

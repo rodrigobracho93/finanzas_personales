@@ -5,6 +5,8 @@ import { TopographyBackground } from "@/components/ui/backgrounds-topography";
 import { Avatar, Seg, E_IN, E_OUT, viewV } from "@/components/ui/fy";
 import { NAV, Sidebar, TabBar, type PageId } from "@/components/Shell";
 import { StoreProvider, useStore, type SaveStatus } from "@/store";
+import { AuthProvider, useAuth } from "@/auth";
+import { AuthScreen } from "@/components/AuthScreen";
 import { useThemePref, type ThemePref } from "@/theme";
 import { baseCurrency, needsOnboarding, secondaryCurrency, totals, toDisplay } from "@/shared/calc";
 import { ProfileOnboarding } from "@/components/ProfileOnboarding";
@@ -15,6 +17,7 @@ import { Gastos } from "@/pages/Gastos";
 import { Deudas } from "@/pages/Deudas";
 import { Ahorros } from "@/pages/Ahorros";
 import { Perfil } from "@/pages/Perfil";
+import { Admin } from "@/pages/Admin";
 
 const readHash = (): PageId => {
   const h = location.hash.replace("#/", "").replace("#", "");
@@ -44,8 +47,12 @@ function SaveBadge({ status }: { status: SaveStatus }) {
 
 function Shell() {
   const { budget, status, errorMessage, reload, view, setView } = useStore();
+  const { user } = useAuth();
   const [page, setPage] = useState<PageId>(readHash);
   const [themePref, setThemePref] = useThemePref();
+  const isAdmin = user?.role === "admin";
+  const readOnly = user?.role === "viewer";
+  const effectivePage: PageId = page === "admin" && !isAdmin ? "resumen" : page;
 
   useEffect(() => {
     const on = () => setPage(readHash());
@@ -103,16 +110,18 @@ function Shell() {
   const who = budget.profile.name.trim() || "Tu perfil";
 
   const body =
-    page === "resumen" ? (
+    effectivePage === "resumen" ? (
       <Resumen go={go} />
-    ) : page === "presupuesto" ? (
+    ) : effectivePage === "presupuesto" ? (
       <Presupuesto go={go} />
-    ) : page === "gastos" ? (
+    ) : effectivePage === "gastos" ? (
       <Gastos go={go} />
-    ) : page === "deudas" ? (
+    ) : effectivePage === "deudas" ? (
       <Deudas />
-    ) : page === "ahorros" ? (
+    ) : effectivePage === "ahorros" ? (
       <Ahorros />
+    ) : effectivePage === "admin" ? (
+      <Admin />
     ) : (
       <Perfil go={go} />
     );
@@ -126,7 +135,7 @@ function Shell() {
         <TopographyBackground interactive={false} className="bg-[radial-gradient(ellipse_at_center,var(--card)_0%,var(--background)_100%)] text-[var(--fy-hatch)]" />
       </div>
       <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[100rem] gap-[14px] p-2.5 sm:p-[14px] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
-        <Sidebar page={page} onGo={(p) => go(p)} periodLabel={periodLabel} balanceText={balanceText} assignedPct={assignedPct} />
+        <Sidebar page={effectivePage} onGo={(p) => go(p)} periodLabel={periodLabel} balanceText={balanceText} assignedPct={assignedPct} isAdmin={isAdmin} />
 
         <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-[14px] lg:min-h-0">
           <motion.header
@@ -168,6 +177,12 @@ function Shell() {
             </div>
           </motion.header>
 
+          {readOnly && (
+            <div role="status" className="rounded-[20px] bg-[var(--fy-soft)] px-4 py-3 text-sm text-[var(--fy-text)]">
+              Tu cuenta tiene rol de <strong>solo lectura</strong>: puedes consultar tu presupuesto, pero no modificarlo.
+            </div>
+          )}
+
           {status === "conflict" && (
             <div role="alert" className="rounded-[20px] bg-[var(--fy-rose-bg)] p-3 text-sm text-[var(--fy-rose)]">
               Otra persona guardó cambios más recientes. Recarga para ver la última versión (tus últimos cambios en esta pantalla no se guardaron).{" "}
@@ -179,26 +194,43 @@ function Shell() {
 
           <main
             id="fy-main"
-            aria-labelledby={`fy-h-${page}`}
+            aria-labelledby={`fy-h-${effectivePage}`}
             className="fy-scroll min-w-0 flex-1 rounded-[22px] outline-none bg-muted/65 px-2.5 pt-6 pb-28 sm:rounded-[26px] sm:px-[22px] backdrop-blur-[3px] lg:min-h-0 lg:overflow-y-auto lg:pb-[22px]"
           >
             <AnimatePresence mode="wait">
-              <motion.div key={page} variants={viewV} initial="hidden" animate="show" exit="exit" transition={{ ease: E_IN }} className="lg:flex lg:min-h-full lg:flex-col">
-                <div className={page === "resumen" ? "contents" : "mx-auto w-full max-w-4xl"}>{body}</div>
+              <motion.div key={effectivePage} variants={viewV} initial="hidden" animate="show" exit="exit" transition={{ ease: E_IN }} className="lg:flex lg:min-h-full lg:flex-col">
+                <div className={effectivePage === "resumen" ? "contents" : "mx-auto w-full max-w-4xl"}>{body}</div>
               </motion.div>
             </AnimatePresence>
           </main>
         </div>
       </div>
-      <TabBar page={page} onGo={(p) => go(p)} />
+      <TabBar page={effectivePage} onGo={(p) => go(p)} isAdmin={isAdmin} />
     </MotionConfig>
+  );
+}
+
+function AuthGate() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="grid min-h-dvh place-items-center text-muted-foreground" role="status">
+        <LoaderCircle className="animate-spin" aria-label="Cargando" />
+      </div>
+    );
+  }
+  if (!user) return <AuthScreen />;
+  return (
+    <StoreProvider>
+      <Shell />
+    </StoreProvider>
   );
 }
 
 export default function App() {
   return (
-    <StoreProvider>
-      <Shell />
-    </StoreProvider>
+    <AuthProvider>
+      <AuthGate />
+    </AuthProvider>
   );
 }

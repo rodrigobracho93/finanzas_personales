@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Budget } from "./shared/schema";
 import { CURRENCIES } from "./shared/schema";
 import { baseCurrency, type Currency, type Period } from "./shared/calc";
+import { useAuth } from "./auth";
 
 export interface OfficialRate {
   compra: number;
@@ -55,6 +56,8 @@ const loadView = (): View => {
 };
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { refresh: refreshAuth, user } = useAuth();
+  const readOnly = user?.role === "viewer";
   const [budget, setBudget] = useState<Budget | null>(null);
   const [status, setStatus] = useState<SaveStatus>("loading");
   const [errorMessage, setErrorMessage] = useState("");
@@ -72,6 +75,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setStatus("loading");
     try {
       const b = await fetch("/api/budget");
+      if (b.status === 401) {
+        void refreshAuth();
+        return;
+      }
       if (!b.ok) {
         const j = (await b.json().catch(() => ({}))) as { error?: string };
         setErrorMessage(j.error ?? `Error ${b.status}`);
@@ -90,7 +97,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setErrorMessage("Sin conexión con el servidor");
       setStatus("fatal");
     }
-  }, []);
+  }, [refreshAuth]);
 
   useEffect(() => {
     void load();
@@ -129,6 +136,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         body,
         keepalive: keepalive && body.length < 60_000,
       });
+      if (res.status === 401) {
+        blocked.current = true;
+        void refreshAuth();
+        return;
+      }
       if (res.status === 409) {
         blocked.current = true;
         setStatus("conflict");
@@ -150,7 +162,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (dirty.current && !blocked.current && !invalidRef.current) schedule();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [refreshAuth]);
 
   const schedule = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -159,6 +171,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback(
     (fn: (b: Budget) => Budget) => {
+      if (readOnly) return;
       setBudget((prev) => {
         if (!prev) return prev;
         const next = fn(prev);
@@ -170,7 +183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setStatus((s) => (s === "conflict" || s === "fatal" ? s : "saving"));
       schedule();
     },
-    [schedule],
+    [schedule, readOnly],
   );
 
   useEffect(() => {
