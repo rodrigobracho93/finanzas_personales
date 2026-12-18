@@ -20,6 +20,16 @@ export function resolveTheme(pref: ThemePref): "light" | "dark" {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
+/** Aplica el color de acento (variable CSS --fy-a) y lo cachea para el próximo arranque. */
+export function applyAccent(hex: string) {
+  document.documentElement.style.setProperty("--fy-a", hex);
+  try {
+    localStorage.setItem("pf-accent", hex);
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
 export function applyThemePref(pref: ThemePref) {
   document.documentElement.dataset.theme = resolveTheme(pref);
   try {

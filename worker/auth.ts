@@ -4,6 +4,7 @@
  */
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
+import { ACCENT_HEXES } from "../src/shared/appearance";
 import { ROLES } from "../src/shared/auth";
 
 export const SESSION_COOKIE = "fy_session";
@@ -220,6 +221,10 @@ export const adminUserPatchSchema = z
 
 export const mcpTokenCreateSchema = z.object({
   label: z.string().trim().max(60).optional(),
+});
+
+export const preferencesSchema = z.object({
+  accentColor: z.enum(ACCENT_HEXES, { message: "Elige un color de la paleta." }),
 });
 
 export const MCP_TOKEN_PREFIX = "fy_mcp_";

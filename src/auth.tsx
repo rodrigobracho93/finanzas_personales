@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AuthConfig, AuthUser } from "./shared/auth";
+import type { AccentColor } from "./shared/appearance";
+import { applyAccent } from "./theme";
 
 interface AuthCtx {
   user: AuthUser | null;
@@ -7,6 +9,8 @@ interface AuthCtx {
   config: AuthConfig;
   refresh: () => Promise<void>;
   setUser: (u: AuthUser | null) => void;
+  /** Guarda el color de acento en la cuenta del usuario. */
+  setAccent: (accentColor: AccentColor) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -46,6 +50,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  // Cada usuario ve su propio color de acento al iniciar sesión.
+  useEffect(() => {
+    if (user?.accentColor) applyAccent(user.accentColor);
+  }, [user?.accentColor]);
+
+  const setAccent = useCallback(async (accentColor: AccentColor) => {
+    const r = await fetch("/api/auth/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ accentColor }),
+    });
+    const j = (await r.json().catch(() => ({}))) as { user?: AuthUser; error?: string };
+    if (!r.ok || !j.user) throw new Error(j.error ?? "No se pudo guardar el color.");
+    setUser(j.user);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
@@ -56,6 +76,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setConfig((c) => ({ ...c, hasUsers: true }));
   }, []);
 
-  const value = useMemo<AuthCtx>(() => ({ user, loading, config, refresh, setUser, logout }), [user, loading, config, refresh, logout]);
+  const value = useMemo<AuthCtx>(
+    () => ({ user, loading, config, refresh, setUser, setAccent, logout }),
+    [user, loading, config, refresh, setAccent, logout],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

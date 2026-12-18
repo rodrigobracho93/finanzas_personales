@@ -4,6 +4,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { MAX_BODY_BYTES, saveRequestSchema } from "../src/shared/schema";
 import { emptyBudget } from "../src/shared/defaults";
 import { canEditBudget, canUseAdvanced, type AdminUser, type AuthProvider, type AuthUser, type McpTokenInfo, type Role } from "../src/shared/auth";
+import { DEFAULT_ACCENT, normalizeAccent } from "../src/shared/appearance";
 import { getOfficialRate } from "./exchange";
 import { handleMcpRequest } from "./mcp";
 import {
@@ -19,6 +20,7 @@ import {
   MAX_MCP_TOKENS_PER_USER,
   normalizeEmail,
   parseAdminEmails,
+  preferencesSchema,
   randomToken,
   registerSchema,
   SESSION_COOKIE,
@@ -55,13 +57,14 @@ interface UserRow {
   provider: AuthProvider;
   password_hash: string | null;
   google_sub: string | null;
+  accent_color: string;
   created_at: string;
   last_login_at: string | null;
 }
 
-const USER_COLS = "id, email, name, picture, role, advanced_approved, active, provider, password_hash, google_sub, created_at, last_login_at";
+const USER_COLS = "id, email, name, picture, role, advanced_approved, active, provider, password_hash, google_sub, accent_color, created_at, last_login_at";
 const SESSION_USER_COLS =
-  "u.id, u.email, u.name, u.picture, u.role, u.advanced_approved, u.active, u.provider, u.created_at";
+  "u.id, u.email, u.name, u.picture, u.role, u.advanced_approved, u.active, u.provider, u.accent_color, u.created_at";
 
 const toAuthUser = (row: UserRow): AuthUser => ({
   id: row.id,
@@ -71,6 +74,7 @@ const toAuthUser = (row: UserRow): AuthUser => ({
   role: row.role,
   provider: row.provider,
   advancedApproved: row.role === "admin" || row.advanced_approved === 1,
+  accentColor: normalizeAccent(row.accent_color),
   createdAt: row.created_at,
 });
 
@@ -380,6 +384,7 @@ app.post("/api/auth/register", async (c) => {
     role,
     provider: "password",
     advancedApproved: role === "admin",
+    accentColor: DEFAULT_ACCENT,
     createdAt: now,
   };
   return c.json({ user }, 201);
@@ -468,6 +473,7 @@ app.post("/api/auth/google", async (c) => {
       provider: "google",
       password_hash: null,
       google_sub: identity.sub,
+      accent_color: DEFAULT_ACCENT,
       created_at: now,
       last_login_at: now,
     };
@@ -475,6 +481,15 @@ app.post("/api/auth/google", async (c) => {
 
   await createSession(c, row.id);
   return c.json({ user: toAuthUser(row) });
+});
+
+app.patch("/api/auth/preferences", async (c) => {
+  const user = c.get("user");
+  if (!user) return c.json({ error: "Inicia sesión para continuar." }, 401);
+  const parsed = preferencesSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Color no válido." }, 400);
+  await c.env.DB.prepare("UPDATE users SET accent_color = ? WHERE id = ?").bind(parsed.data.accentColor, user.id).run();
+  return c.json({ user: { ...user, accentColor: parsed.data.accentColor } });
 });
 
 app.post("/api/auth/logout", async (c) => {

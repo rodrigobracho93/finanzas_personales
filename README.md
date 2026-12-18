@@ -24,7 +24,7 @@ Incluye un servidor MCP (`/mcp`) con 31 herramientas para consultar tu estado fi
 - **Gastos:** registro de gastos reales por rubro y mes, con comparación directa contra lo presupuestado.
 - **Deudas y tarjetas:** préstamos y tarjetas de crédito bimoneda (moneda principal y `$`), límite de crédito, crédito disponible, días de corte y pago límite, opción de pago de contado e historial de abonos con cálculo de intereses.
 - **Dinero y ahorros:** cuentas separadas entre dinero disponible hoy y ahorro (solo el ahorro suma al colchón de emergencia), metas con fecha límite y bienes.
-- **Perfil:** tema automático/claro/oscuro, color de acento, y exportación e importación de respaldos en JSON.
+- **Perfil:** tema automático/claro/oscuro, 12 colores de acento guardados por usuario en su cuenta, y exportación e importación de respaldos en JSON.
 - **Servidor MCP (`/mcp`):** 31 herramientas (lectura, creación, edición, movimiento de gastos en lote y borrado) usando Streamable HTTP.
 
 ## Stack

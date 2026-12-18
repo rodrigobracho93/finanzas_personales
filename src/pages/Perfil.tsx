@@ -9,7 +9,8 @@ import { CURRENCIES, budgetSchema, fitsBodyLimit, type BaseCurrency } from "../s
 import { useBudget, useStore } from "../store";
 import { useAuth } from "../auth";
 import { canUseAdvanced, ROLE_HINT, ROLE_LABEL, type McpTokenInfo } from "../shared/auth";
-import { useThemePref, type ThemePref } from "@/theme";
+import { ACCENT_COLORS, normalizeAccent, type AccentColor } from "../shared/appearance";
+import { applyAccent, useThemePref, type ThemePref } from "@/theme";
 
 const tokenDateFmt = new Intl.DateTimeFormat("es-CR", { day: "numeric", month: "short", year: "numeric" });
 const fmtTokenDate = (iso: string) => {
@@ -23,34 +24,32 @@ const THEMES: { id: ThemePref; label: string; icon: typeof Monitor }[] = [
   { id: "dark", label: "Oscuro", icon: Moon },
 ];
 
-const ACCENTS = [
-  { hex: "#1d4f91", label: "Azul ejecutivo" },
-  { hex: "#1f4fa8", label: "Océano" },
-  { hex: "#0f766e", label: "Turquesa" },
-  { hex: "#1d7347", label: "Bosque" },
-];
-
 function Appearance() {
   const [themePref, setThemePref] = useThemePref();
-  const [accent, setAccent] = useState(() => {
+  const { user, setAccent } = useAuth();
+  const accent = normalizeAccent(user?.accentColor);
+  const [saving, setSaving] = useState<AccentColor | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const pick = async (hex: AccentColor) => {
+    if (hex === accent || saving) return;
+    setSaving(hex);
+    setMsg(null);
+    applyAccent(hex); // se aplica al instante; si falla, se revierte abajo
     try {
-      return localStorage.getItem("pf-accent") ?? "#1d4f91";
-    } catch {
-      return "#1d4f91";
-    }
-  });
-  const pick = (hex: string) => {
-    setAccent(hex);
-    document.documentElement.style.setProperty("--fy-a", hex);
-    try {
-      localStorage.setItem("pf-accent", hex);
-    } catch {
-      /* sin almacenamiento */
+      await setAccent(hex);
+      setMsg({ ok: true, text: "Color guardado en tu cuenta." });
+    } catch (e) {
+      applyAccent(accent);
+      setMsg({ ok: false, text: e instanceof Error ? e.message : "No se pudo guardar el color." });
+    } finally {
+      setSaving(null);
     }
   };
+
   return (
     <Card>
-      <CardHead title="Apariencia" hint="El tema y el color de acento se guardan solo en este dispositivo." />
+      <CardHead title="Apariencia" hint="El tema se guarda en este dispositivo; el color de acento se guarda en tu cuenta y te sigue a cualquier equipo." />
       <p className="mb-2 text-xs font-medium text-muted-foreground">Tema</p>
       <div role="radiogroup" aria-label="Tema" className="mb-4 flex flex-wrap gap-2">
         {THEMES.map((t) => {
@@ -73,29 +72,36 @@ function Appearance() {
           );
         })}
       </div>
-      <p className="mb-2 text-xs font-medium text-muted-foreground">Color de acento</p>
-      <div role="radiogroup" aria-label="Color de acento" className="flex flex-wrap gap-2.5">
-        {ACCENTS.map((a) => {
-          const on = a.hex.toLowerCase() === accent.toLowerCase();
+      <p className="mb-2 text-xs font-medium text-muted-foreground">Color de acento ({ACCENT_COLORS.length} colores)</p>
+      <div role="radiogroup" aria-label="Color de acento" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {ACCENT_COLORS.map((a) => {
+          const on = a.hex === accent;
+          const pending = saving === a.hex;
           return (
             <button
               key={a.hex}
               type="button"
               role="radio"
               aria-checked={on}
-              onClick={() => pick(a.hex)}
-              className={`fy-focus inline-flex h-11 items-center gap-2.5 rounded-full pr-4 pl-2 text-[14.5px] font-medium transition-[background-color,box-shadow] duration-300 ${
+              disabled={saving !== null}
+              onClick={() => void pick(a.hex)}
+              className={`fy-focus inline-flex min-h-11 items-center gap-2.5 rounded-full pr-3 pl-2 text-left text-[14px] font-medium transition-[background-color,box-shadow] duration-300 disabled:cursor-wait disabled:opacity-70 ${
                 on ? "bg-[var(--fy-soft)] text-foreground shadow-[inset_0_0_0_2px_var(--fy-600)]" : "bg-muted text-muted-foreground shadow-[inset_0_0_0_1.5px_var(--border)] hover:text-foreground"
               }`}
             >
               <span className="grid h-7 w-7 flex-none place-items-center rounded-full text-white" style={{ background: a.hex }}>
-                {on ? <Check className="h-4 w-4" strokeWidth={2.6} aria-hidden /> : null}
+                {pending ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : on ? <Check className="h-4 w-4" strokeWidth={2.6} aria-hidden /> : null}
               </span>
-              {a.label}
+              <span className="truncate">{a.name}</span>
             </button>
           );
         })}
       </div>
+      {msg && (
+        <p role="status" className={`mt-2 text-xs ${msg.ok ? "text-[var(--good)]" : "text-[var(--fy-rose)]"}`}>
+          {msg.text}
+        </p>
+      )}
     </Card>
   );
 }

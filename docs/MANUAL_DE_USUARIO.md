@@ -113,7 +113,7 @@ La etiqueta **Pagar primero** señala la deuda con la tasa de interés más alta
 - **Cómo recibes tus ingresos:** puedes cambiarlo cuando quieras.
 - **Opciones avanzadas · Conectar con una IA (MCP):** solo visible/aprobada por el administrador.
 - **Respaldo de tus datos:** descarga una copia en JSON o importa un respaldo anterior (reemplaza tus datos actuales).
-- **Apariencia:** tema automático, claro u oscuro, y color de acento.
+- **Apariencia:** tema automático, claro u oscuro, y **12 colores de acento** para elegir. El tema se guarda en el dispositivo; el color de acento se guarda en tu cuenta y se aplica cada vez que inicias sesión, incluso en otro equipo.
 
 ### Ayuda
 La sección **Ayuda** del menú contiene este mismo manual en versión resumida, con preguntas frecuentes y atajos.
@@ -177,6 +177,9 @@ Para evitar que bots creen cuentas o intenten adivinar contraseñas. Es una oper
 
 **No veo la opción de conectar con una IA (MCP), ¿por qué?**
 Porque las opciones avanzadas requieren aprobación de un administrador.
+
+**¿El color de la app se guarda en mi cuenta?**
+Sí. En Perfil → Apariencia eliges entre 12 colores de acento; se guardan en tu usuario y se mantienen aunque cierres sesión o entres desde otro dispositivo.
 
 **¿Puedo cambiar de moneda después de empezar?**
 Sí, en Perfil. Recuerda que no convierte los montos existentes y que debes revisar el tipo de cambio en Presupuesto.

@@ -122,7 +122,7 @@ const GUIDE: { icon: LucideIcon; title: string; intro: string; steps: string[]; 
     steps: [
       "Elige tu Moneda principal. Para guaraníes paraguayos, selecciona «Guaraníes paraguayos (PYG)»; los montos se muestran como Gs. 1.234.567.",
       "Si tu moneda no es el colón costarricense, el tipo de cambio se escribe a mano en Presupuesto (por ejemplo, 7.300 Gs por US$1).",
-      "En Apariencia puedes cambiar entre tema automático, claro u oscuro y elegir el color de acento.",
+      "En Apariencia puedes cambiar entre tema automático, claro u oscuro y elegir tu color de acento entre 12 opciones. El color se guarda en tu cuenta y te sigue en cualquier dispositivo.",
       "En «Respaldo de tus datos» puedes descargar una copia en JSON o importar un respaldo anterior.",
       "En «Tu cuenta» ves tu correo, tu rol y el botón para cerrar sesión.",
     ],

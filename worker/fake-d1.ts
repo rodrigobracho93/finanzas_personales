@@ -14,6 +14,7 @@ export interface FakeUser {
   provider: "password" | "google";
   password_hash: string | null;
   google_sub: string | null;
+  accent_color: string;
   created_at: string;
   last_login_at: string | null;
 }
@@ -160,6 +161,7 @@ function run(sql: string, a: any[], s: FakeState) {
             provider: "google",
             password_hash: null,
             google_sub: a[6],
+            accent_color: "#1d4f91",
             created_at: a[7],
             last_login_at: a[8],
           }
@@ -174,6 +176,7 @@ function run(sql: string, a: any[], s: FakeState) {
             provider: "password",
             password_hash: a[5],
             google_sub: null,
+            accent_color: "#1d4f91",
             created_at: a[6],
             last_login_at: a[7],
           };
@@ -191,6 +194,12 @@ function run(sql: string, a: any[], s: FakeState) {
     const u = s.users.get(a[6]);
     if (!u) return ok(0);
     Object.assign(u, { google_sub: a[0], name: a[1], picture: a[2], role: a[3], advanced_approved: a[4], last_login_at: a[5] });
+    return ok(1);
+  }
+  if (sql.startsWith("UPDATE users SET accent_color = ? WHERE id = ?")) {
+    const u = s.users.get(a[1]);
+    if (!u) return ok(0);
+    u.accent_color = a[0];
     return ok(1);
   }
   if (sql.startsWith("UPDATE users SET role = ?, advanced_approved = ?, active = ? WHERE id = ?")) {

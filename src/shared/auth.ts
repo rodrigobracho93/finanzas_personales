@@ -1,4 +1,5 @@
 /** Tipos y constantes de autenticación y roles compartidos entre el Worker y la app web. */
+import type { AccentColor } from "./appearance";
 
 export const ROLES = ["admin", "editor", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
@@ -27,6 +28,8 @@ export interface AuthUser {
   provider: AuthProvider;
   /** true si un administrador aprobó las opciones avanzadas (los admin siempre pueden). */
   advancedApproved: boolean;
+  /** Color de acento elegido por el usuario (se guarda en su cuenta). */
+  accentColor: AccentColor;
   createdAt: string;
 }
 

@@ -394,6 +394,39 @@ describe("roles, aprobación de opciones avanzadas y tokens MCP", () => {
     expect((await call("/api/admin/users", { headers: withCookie(admin.cookie) })).status).toBe(403);
   });
 
+  it("guarda el color de acento por usuario y lo conserva al iniciar sesión de nuevo", async () => {
+    const ana = await register("ana@example.com", "Ana");
+    const beto = await register("beto@example.com", "Beto");
+    expect(ana.json.user.accentColor).toBe("#1d4f91");
+
+    const patchAccent = (cookie: string, accentColor: string) =>
+      call("/api/auth/preferences", { method: "PATCH", headers: withCookie(cookie), body: JSON.stringify({ accentColor }) });
+
+    expect((await call("/api/auth/preferences", { method: "PATCH", body: JSON.stringify({ accentColor: "#7e22ce" }) })).status).toBe(401);
+
+    const okAna = await patchAccent(ana.cookie, "#7e22ce");
+    expect(okAna.status).toBe(200);
+    expect(((await okAna.json()) as any).user.accentColor).toBe("#7e22ce");
+
+    // El color de Ana no afecta al de Beto.
+    const meAna = (await (await call("/api/auth/me", { headers: withCookie(ana.cookie) })).json()) as any;
+    const meBeto = (await (await call("/api/auth/me", { headers: withCookie(beto.cookie) })).json()) as any;
+    expect(meAna.user.accentColor).toBe("#7e22ce");
+    expect(meBeto.user.accentColor).toBe("#1d4f91");
+
+    expect((await patchAccent(beto.cookie, "#be185d")).status).toBe(200);
+    expect(fake.state.users.get(beto.json.user.id)?.accent_color).toBe("#be185d");
+    expect(fake.state.users.get(ana.json.user.id)?.accent_color).toBe("#7e22ce");
+
+    // Solo se aceptan colores de la paleta.
+    expect((await patchAccent(ana.cookie, "#000000")).status).toBe(400);
+    expect((await patchAccent(ana.cookie, "rojo")).status).toBe(400);
+
+    // Se conserva al cerrar sesión y volver a entrar.
+    const again = await login("ana@example.com", "clave-segura-123");
+    expect(((await again.json()) as any).user.accentColor).toBe("#7e22ce");
+  });
+
   it("el rol viewer solo puede leer (GET) y el admin puede cambiar roles", async () => {
     const admin = await register("admin@example.com", "Admin");
     const editor = await register("editor@example.com", "Editor");
