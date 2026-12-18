@@ -41,11 +41,19 @@ export interface FakeBudget {
   updated_at: string;
 }
 
+export interface FakeChallenge {
+  id: string;
+  answer: number;
+  created_at: string;
+  expires_at: string;
+}
+
 export interface FakeState {
   users: Map<string, FakeUser>;
   sessions: Map<string, FakeSession>;
   mcpTokens: Map<string, FakeMcpToken>;
   budgets: Map<string, FakeBudget>;
+  challenges: Map<string, FakeChallenge>;
 }
 
 const ok = (changes = 1) => ({ meta: { changes } });
@@ -97,6 +105,10 @@ function first(sql: string, a: any[], s: FakeState): unknown {
   if (sql.includes("FROM budget WHERE user_id = ?")) {
     const b = s.budgets.get(a[0]);
     return b ? clone(b) : null;
+  }
+  if (sql.includes("FROM auth_challenges WHERE id = ?")) {
+    const ch = s.challenges.get(a[0]);
+    return ch ? { answer: ch.answer, expires_at: ch.expires_at } : null;
   }
   throw new Error("first() no soportado: " + sql);
 }
@@ -211,6 +223,23 @@ function run(sql: string, a: any[], s: FakeState) {
     t.last_used_at = a[0];
     return ok(1);
   }
+  if (sql.startsWith("INSERT INTO auth_challenges")) {
+    s.challenges.set(a[0], { id: a[0], answer: a[1], created_at: a[2], expires_at: a[3] });
+    return ok(1);
+  }
+  if (sql.startsWith("DELETE FROM auth_challenges WHERE id = ?")) {
+    return ok(s.challenges.delete(a[0]) ? 1 : 0);
+  }
+  if (sql.startsWith("DELETE FROM auth_challenges WHERE expires_at <= ?")) {
+    let n = 0;
+    for (const [k, v] of s.challenges) {
+      if (v.expires_at <= a[0]) {
+        s.challenges.delete(k);
+        n++;
+      }
+    }
+    return ok(n);
+  }
   if (sql.startsWith("UPDATE budget SET user_id = ? WHERE user_id = 'default'")) {
     if (s.budgets.has(a[1]) || !s.budgets.has("default")) return ok(0);
     const b = s.budgets.get("default")!;
@@ -233,7 +262,7 @@ function run(sql: string, a: any[], s: FakeState) {
 }
 
 export function createFakeDB() {
-  const state: FakeState = { users: new Map(), sessions: new Map(), mcpTokens: new Map(), budgets: new Map() };
+  const state: FakeState = { users: new Map(), sessions: new Map(), mcpTokens: new Map(), budgets: new Map(), challenges: new Map() };
   const statement = (sqlRaw: string, args: any[]) => {
     const sql = sqlRaw.replace(/\s+/g, " ").trim();
     return {

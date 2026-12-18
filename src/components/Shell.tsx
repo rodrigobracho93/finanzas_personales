@@ -1,10 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
-import { CreditCard, Ellipsis, LayoutDashboard, PiggyBank, Receipt, ShieldCheck, UserRound, Wallet, X, type LucideIcon } from "lucide-react";
+import { CircleHelp, CreditCard, Ellipsis, LayoutDashboard, PiggyBank, Receipt, ShieldCheck, UserRound, Wallet, X, type LucideIcon } from "lucide-react";
 import { Logo } from "@/ui/Logo";
 import { E_INOUT, E_OUT } from "@/components/ui/fy";
 
-export type PageId = "resumen" | "presupuesto" | "gastos" | "deudas" | "ahorros" | "perfil" | "admin";
+export type PageId = "resumen" | "presupuesto" | "gastos" | "deudas" | "ahorros" | "perfil" | "admin" | "ayuda";
 
 interface NavItem {
   id: PageId;
@@ -29,6 +29,7 @@ export const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
     label: "General",
     items: [
       { id: "perfil", label: "Perfil", icon: UserRound },
+      { id: "ayuda", label: "Ayuda", icon: CircleHelp },
       { id: "admin", label: "Usuarios", icon: ShieldCheck },
     ],
   },

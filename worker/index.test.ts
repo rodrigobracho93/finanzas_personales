@@ -25,8 +25,15 @@ function cookieFrom(res: Response): string {
   return raw.split(";")[0] ?? "";
 }
 
+async function captchaFields() {
+  const res = await request("/api/auth/captcha");
+  const j = (await res.json()) as { id: string; question: string };
+  return { captchaId: j.id, captchaAnswer: fake.state.challenges.get(j.id)?.answer ?? 0 };
+}
+
 async function register(email: string, name = "Persona", password = "clave-segura-123", envOverrides: Record<string, unknown> = {}) {
-  const res = await request("/api/auth/register", { method: "POST", body: JSON.stringify({ name, email, password }) }, envOverrides);
+  const captcha = await captchaFields();
+  const res = await request("/api/auth/register", { method: "POST", body: JSON.stringify({ name, email, password, ...captcha }) }, envOverrides);
   const json = (await res.json()) as any;
   return { res, json, cookie: cookieFrom(res) };
 }

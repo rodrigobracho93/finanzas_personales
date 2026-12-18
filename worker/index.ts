@@ -8,10 +8,12 @@ import { getOfficialRate } from "./exchange";
 import { handleMcpRequest } from "./mcp";
 import {
   adminUserPatchSchema,
+  CAPTCHA_TTL_MS,
   googleAuthSchema,
   hashPassword,
   isLocalHost,
   loginSchema,
+  makeCaptcha,
   mcpTokenCreateSchema,
   MCP_TOKEN_PREFIX,
   MAX_MCP_TOKENS_PER_USER,
@@ -237,11 +239,10 @@ async function authLimited(c: Context<Env>, email?: string): Promise<boolean> {
   return false;
 }
 
-type BotCheck = { ok: true } | { ok: false; status: 400 | 403 | 503; error: string };
+type BotCheck = { ok: true } | { ok: false; status: 403 | 503; error: string };
 
-/** Honeypot + verificación anti-bots con Turnstile. En producción falla cerrado si falta configurarla. */
-async function checkBot(c: Context<Env>, token: string | undefined, honeypot: string | undefined): Promise<BotCheck> {
-  if (honeypot && honeypot.trim() !== "") return { ok: false, status: 400, error: "No se pudo completar la solicitud." };
+/** Verificación adicional con Cloudflare Turnstile. En producción falla cerrado si falta configurarla. */
+async function checkBot(c: Context<Env>, token: string | undefined): Promise<BotCheck> {
   const secret = c.env.TURNSTILE_SECRET_KEY?.trim();
   if (secret) {
     const passed = await verifyTurnstile(secret, token ?? "", c.req.header("CF-Connecting-IP"));
@@ -255,6 +256,18 @@ async function checkBot(c: Context<Env>, token: string | undefined, honeypot: st
     status: 503,
     error: "El acceso con correo no está disponible: falta configurar la verificación anti-bots (Turnstile).",
   };
+}
+
+type CaptchaCheck = { ok: true } | { ok: false; error: string };
+
+/** Valida y consume (un solo uso) un reto matemático anti-bots. */
+async function checkCaptcha(c: Context<Env>, id: string, answer: number): Promise<CaptchaCheck> {
+  const row = await c.env.DB.prepare("SELECT answer, expires_at FROM auth_challenges WHERE id = ?").bind(id).first<{ answer: number; expires_at: string }>();
+  // Se borra siempre para que el mismo reto no se pueda reutilizar.
+  if (row) await c.env.DB.prepare("DELETE FROM auth_challenges WHERE id = ?").bind(id).run();
+  if (!row || row.expires_at <= new Date().toISOString()) return { ok: false, error: "El código de seguridad expiró. Inténtalo de nuevo." };
+  if (Number(row.answer) !== answer) return { ok: false, error: "Código de seguridad incorrecto." };
+  return { ok: true };
 }
 
 async function userCount(db: D1Database): Promise<number> {
@@ -319,12 +332,25 @@ app.get("/api/auth/config", async (c) => {
 
 app.get("/api/auth/me", (c) => c.json({ user: c.get("user") }));
 
+app.get("/api/auth/captcha", async (c) => {
+  const challenge = makeCaptcha();
+  const now = Date.now();
+  await c.env.DB.prepare("DELETE FROM auth_challenges WHERE expires_at <= ?").bind(new Date(now).toISOString()).run();
+  await c.env.DB.prepare("INSERT INTO auth_challenges (id, answer, created_at, expires_at) VALUES (?, ?, ?, ?)")
+    .bind(challenge.id, challenge.answer, new Date(now).toISOString(), new Date(now + CAPTCHA_TTL_MS).toISOString())
+    .run();
+  return c.json({ id: challenge.id, question: challenge.question });
+});
+
 app.post("/api/auth/register", async (c) => {
   const parsed = registerSchema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, 400);
   const email = normalizeEmail(parsed.data.email);
   if (await authLimited(c, email)) return c.json({ error: "Demasiados intentos. Espera un momento." }, 429);
-  const bot = await checkBot(c, parsed.data.turnstileToken, parsed.data.website);
+  if (parsed.data.website && parsed.data.website.trim() !== "") return c.json({ error: "No se pudo completar la solicitud." }, 400);
+  const cap = await checkCaptcha(c, parsed.data.captchaId, parsed.data.captchaAnswer);
+  if (!cap.ok) return c.json({ error: cap.error }, 400);
+  const bot = await checkBot(c, parsed.data.turnstileToken);
   if (!bot.ok) return c.json({ error: bot.error }, bot.status);
 
   const existing = await c.env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first<{ id: string }>();
@@ -364,7 +390,10 @@ app.post("/api/auth/login", async (c) => {
   if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Datos inválidos." }, 400);
   const email = normalizeEmail(parsed.data.email);
   if (await authLimited(c, email)) return c.json({ error: "Demasiados intentos. Espera un momento." }, 429);
-  const bot = await checkBot(c, parsed.data.turnstileToken, parsed.data.website);
+  if (parsed.data.website && parsed.data.website.trim() !== "") return c.json({ error: "No se pudo completar la solicitud." }, 400);
+  const cap = await checkCaptcha(c, parsed.data.captchaId, parsed.data.captchaAnswer);
+  if (!cap.ok) return c.json({ error: cap.error }, 400);
+  const bot = await checkBot(c, parsed.data.turnstileToken);
   if (!bot.ok) return c.json({ error: bot.error }, bot.status);
 
   const row = await c.env.DB.prepare(`SELECT ${USER_COLS} FROM users WHERE email = ?`).bind(email).first<UserRow>();

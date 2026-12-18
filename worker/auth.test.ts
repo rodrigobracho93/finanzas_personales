@@ -24,10 +24,25 @@ function cookieFrom(res: Response): string {
   return (res.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
 }
 
+async function getCaptcha(origin = ORIGIN, envOverrides: Record<string, unknown> = {}) {
+  const res = await call("/api/auth/captcha", {}, envOverrides, origin);
+  const j = (await res.json()) as { id: string; question: string };
+  return { ...j, answer: fake.state.challenges.get(j.id)?.answer ?? -1 };
+}
+
+async function withCaptcha(origin = ORIGIN, envOverrides: Record<string, unknown> = {}) {
+  const c = await getCaptcha(origin, envOverrides);
+  return { captchaId: c.id, captchaAnswer: c.answer };
+}
+
 async function register(email: string, name = "Persona", password = "clave-segura-123") {
-  const res = await call("/api/auth/register", { method: "POST", body: JSON.stringify({ name, email, password }) });
+  const res = await call("/api/auth/register", { method: "POST", body: JSON.stringify({ name, email, password, ...(await withCaptcha()) }) });
   const json = (await res.json()) as any;
   return { res, json, cookie: cookieFrom(res) };
+}
+
+async function login(email: string, password: string) {
+  return call("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password, ...(await withCaptcha()) }) });
 }
 
 const withCookie = (cookie: string, extra: Record<string, string> = {}) => ({ Cookie: cookie, ...extra });
@@ -87,19 +102,57 @@ describe("registro, sesión y anti-bots", () => {
     expect(cfg).toEqual({ googleClientId: null, turnstileSiteKey: null, hasUsers: false });
     expect((await call("/api/auth/google", { method: "POST", body: JSON.stringify({ credential: "x".repeat(40) }) })).status).toBe(503);
 
-    expect((await call("/api/auth/register", { method: "POST", body: JSON.stringify({ name: "A", email: "a@example.com", password: "corta" }) })).status).toBe(400);
+    const shortCap = await withCaptcha();
     expect(
-      (await call("/api/auth/register", { method: "POST", body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", website: "http://spam.example" }) })).status,
+      (await call("/api/auth/register", { method: "POST", body: JSON.stringify({ name: "A", email: "a@example.com", password: "corta", ...shortCap }) })).status,
+    ).toBe(400);
+    const spamCap = await withCaptcha();
+    expect(
+      (
+        await call("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", website: "http://spam.example", ...spamCap }),
+        })
+      ).status,
     ).toBe(400);
 
     // En producción sin TURNSTILE_SECRET_KEY ni bypass local: no permite registro con correo.
+    const prodOrigin = "https://app.example.com";
+    const prodCap = await withCaptcha(prodOrigin, { DEV_BYPASS_TURNSTILE: undefined });
     const prod = await call(
       "/api/auth/register",
-      { method: "POST", body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123" }) },
+      { method: "POST", body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", ...prodCap }) },
       { DEV_BYPASS_TURNSTILE: undefined },
-      "https://app.example.com",
+      prodOrigin,
     );
     expect(prod.status).toBe(503);
+  });
+
+  it("exige un código de seguridad matemático de un solo uso", async () => {
+    const cap = await getCaptcha();
+    expect(cap.question).toMatch(/^¿Cuánto es \d+ [+−] \d+\?$/);
+
+    const wrong = await call("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", captchaId: cap.id, captchaAnswer: cap.answer + 1 }),
+    });
+    expect(wrong.status).toBe(400);
+    expect(((await wrong.json()) as any).error).toContain("incorrecto");
+
+    // El reto ya se consumió: no se puede reutilizar.
+    const replay = await call("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", captchaId: cap.id, captchaAnswer: cap.answer }),
+    });
+    expect(replay.status).toBe(400);
+    expect(((await replay.json()) as any).error).toContain("expiró");
+
+    const fresh = await withCaptcha();
+    const ok = await call("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", ...fresh }),
+    });
+    expect(ok.status).toBe(201);
   });
 
   it("con Turnstile configurado exige un token válido (verificado con siteverify)", async () => {
@@ -111,19 +164,29 @@ describe("registro, sesión y anti-bots", () => {
     vi.stubGlobal("fetch", fetchMock);
     const secretEnv = { TURNSTILE_SECRET_KEY: "turnstile-secret", DEV_BYPASS_TURNSTILE: undefined };
 
-    const noToken = await call("/api/auth/register", { method: "POST", body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123" }) }, secretEnv);
+    const noToken = await call(
+      "/api/auth/register",
+      { method: "POST", body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", ...(await withCaptcha()) }) },
+      secretEnv,
+    );
     expect(noToken.status).toBe(403);
 
     const bad = await call(
       "/api/auth/register",
-      { method: "POST", body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", turnstileToken: "token-malo" }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", turnstileToken: "token-malo", ...(await withCaptcha()) }),
+      },
       secretEnv,
     );
     expect(bad.status).toBe(403);
 
     const good = await call(
       "/api/auth/register",
-      { method: "POST", body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", turnstileToken: "token-bueno" }) },
+      {
+        method: "POST",
+        body: JSON.stringify({ name: "A", email: "a@example.com", password: "clave-segura-123", turnstileToken: "token-bueno", ...(await withCaptcha()) }),
+      },
       secretEnv,
     );
     expect(good.status).toBe(201);
@@ -153,11 +216,11 @@ describe("registro, sesión y anti-bots", () => {
     expect(me.user.email).toBe("admin@example.com");
     expect((await (await call("/api/auth/me")).json()) as any).toEqual({ user: null });
 
-    const wrong = await call("/api/auth/login", { method: "POST", body: JSON.stringify({ email: "admin@example.com", password: "incorrecta" }) });
+    const wrong = await login("admin@example.com", "incorrecta");
     expect(wrong.status).toBe(401);
-    const login = await call("/api/auth/login", { method: "POST", body: JSON.stringify({ email: "ADMIN@example.com", password: "clave-segura-123" }) });
-    expect(login.status).toBe(200);
-    const loginCookie = cookieFrom(login);
+    const loginRes = await login("ADMIN@example.com", "clave-segura-123");
+    expect(loginRes.status).toBe(200);
+    const loginCookie = cookieFrom(loginRes);
 
     expect((await call("/api/auth/me", { headers: withCookie(loginCookie) })).status).toBe(200);
     expect((await call("/api/auth/logout", { method: "POST", headers: withCookie(loginCookie), body: "{}" })).status).toBe(200);
@@ -305,7 +368,7 @@ describe("roles, aprobación de opciones avanzadas y tokens MCP", () => {
       ).status,
     ).toBe(200);
     expect(((await (await call("/api/auth/me", { headers: withCookie(editor.cookie) })).json()) as any).user).toBeNull();
-    expect((await call("/api/auth/login", { method: "POST", body: JSON.stringify({ email: "editor@example.com", password: "clave-segura-123" }) })).status).toBe(403);
+    expect((await login("editor@example.com", "clave-segura-123")).status).toBe(403);
 
     // Reactivar permite volver a entrar.
     await call(`/api/admin/users/${editorId}`, {
@@ -313,7 +376,7 @@ describe("roles, aprobación de opciones avanzadas y tokens MCP", () => {
       headers: withCookie(admin.cookie),
       body: JSON.stringify({ active: true }),
     });
-    expect((await call("/api/auth/login", { method: "POST", body: JSON.stringify({ email: "editor@example.com", password: "clave-segura-123" }) })).status).toBe(200);
+    expect((await login("editor@example.com", "clave-segura-123")).status).toBe(200);
 
     // Con un segundo admin, el primero ya puede degradarse.
     await call(`/api/admin/users/${editorId}`, {

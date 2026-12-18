@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { LoaderCircle, LockKeyhole } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Eye, EyeOff, LoaderCircle, LockKeyhole, RefreshCw } from "lucide-react";
 import { Logo } from "@/ui/Logo";
 import { useAuth } from "../auth";
 import type { AuthUser } from "../shared/auth";
@@ -70,6 +70,9 @@ export function AuthScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [captcha, setCaptcha] = useState<{ id: string; question: string } | null>(null);
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -77,6 +80,24 @@ export function AuthScreen() {
   const turnstileRef = useRef<HTMLDivElement | null>(null);
   const turnstileId = useRef<string | null>(null);
   const googleRef = useRef<HTMLDivElement | null>(null);
+
+  // Reto matemático anti-bots (suma o resta sencilla), generado y validado en el Worker.
+  const loadCaptcha = useCallback(async () => {
+    setCaptcha(null);
+    setCaptchaAnswer("");
+    try {
+      const r = await fetch("/api/auth/captcha");
+      const j = (await r.json().catch(() => ({}))) as { id?: string; question?: string };
+      if (!r.ok || !j.id || !j.question) throw new Error("captcha");
+      setCaptcha({ id: j.id, question: j.question });
+    } catch {
+      setError("No se pudo cargar el código de seguridad. Recarga la página.");
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCaptcha();
+  }, [loadCaptcha]);
 
   // Google Identity Services: botón de inicio de sesión con Google.
   useEffect(() => {
@@ -157,13 +178,23 @@ export function AuthScreen() {
     setMode(next);
     setError("");
     setPassword("");
+    setShowPassword(false);
     setTurnstileToken("");
     if (turnstileId.current) window.turnstile?.reset(turnstileId.current);
+    void loadCaptcha();
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
+    if (!captcha) {
+      setError("Espera a que cargue el código de seguridad o genera otro.");
+      return;
+    }
+    if (captchaAnswer.trim() === "") {
+      setError("Responde el código de seguridad antes de continuar.");
+      return;
+    }
     if (config.turnstileSiteKey && !turnstileToken) {
       setError("Completa la verificación anti-bots antes de continuar.");
       return;
@@ -177,6 +208,8 @@ export function AuthScreen() {
           ...(mode === "register" ? { name } : {}),
           email,
           password,
+          captchaId: captcha.id,
+          captchaAnswer: Number(captchaAnswer),
           turnstileToken: turnstileToken || undefined,
           website,
         }),
@@ -188,6 +221,7 @@ export function AuthScreen() {
       setError(err instanceof Error ? err.message : "No se pudo completar la solicitud.");
       setTurnstileToken("");
       if (turnstileId.current) window.turnstile?.reset(turnstileId.current);
+      void loadCaptcha();
       setBusy(false);
     }
   };
@@ -263,21 +297,36 @@ export function AuthScreen() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
-          <label className="block text-sm font-medium text-muted-foreground">
-            Contraseña
-            <input
-              className={`${inputBase} mt-1`}
-              type="password"
-              name="password"
-              autoComplete={mode === "register" ? "new-password" : "current-password"}
-              placeholder={mode === "register" ? "Mínimo 8 caracteres" : "Tu contraseña"}
-              minLength={mode === "register" ? 8 : 1}
-              maxLength={200}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
+          <div>
+            <label htmlFor="fy-auth-password" className="block text-sm font-medium text-muted-foreground">
+              Contraseña
+            </label>
+            <div className="relative mt-1">
+              <input
+                id="fy-auth-password"
+                className={`${inputBase} pr-12`}
+                type={showPassword ? "text" : "password"}
+                name="password"
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                placeholder={mode === "register" ? "Mínimo 8 caracteres" : "Tu contraseña"}
+                minLength={mode === "register" ? 8 : 1}
+                maxLength={200}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                aria-pressed={showPassword}
+                className="fy-focus absolute top-1/2 right-1.5 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-[var(--fy-soft)] hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+              </button>
+            </div>
+          </div>
 
           {/* Honeypot invisible para bots: una persona nunca lo llena. */}
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
@@ -287,7 +336,41 @@ export function AuthScreen() {
             </label>
           </div>
 
-          <div ref={turnstileRef} className="mt-4 flex min-h-[65px] justify-center" />
+          <div className="mt-3">
+            <p className="mb-1 text-sm font-medium text-muted-foreground">Código de seguridad anti-bots</p>
+            <div className="flex items-center gap-2">
+              <span
+                aria-live="polite"
+                className="num flex h-12 shrink-0 items-center rounded-xl bg-muted px-3.5 text-[15px] font-semibold whitespace-nowrap text-foreground shadow-[inset_0_0_0_1.5px_var(--border)]"
+              >
+                {captcha ? captcha.question : "Cargando…"}
+              </span>
+              <input
+                className={`${inputBase} min-w-0 flex-1 text-right`}
+                aria-label="Respuesta del código de seguridad"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="Respuesta"
+                maxLength={4}
+                value={captchaAnswer}
+                onChange={(e) => setCaptchaAnswer(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              />
+              <button
+                type="button"
+                onClick={() => void loadCaptcha()}
+                aria-label="Generar otro código de seguridad"
+                title="Generar otro código"
+                className="fy-focus grid h-12 w-12 shrink-0 place-items-center rounded-xl border-[1.5px] border-border text-muted-foreground transition-colors hover:bg-[var(--fy-soft)] hover:text-foreground"
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Resuelve la operación y escribe el resultado (ej.: si dice 2 + 8, escribe 10). Así comprobamos que eres una persona.
+            </p>
+          </div>
+
+          {config.turnstileSiteKey ? <div ref={turnstileRef} className="mt-4 flex min-h-[65px] justify-center" /> : null}
 
           {mode === "register" && !config.hasUsers && (
             <p className="mt-1 flex items-start gap-2 rounded-xl bg-[var(--fy-soft)] px-3 py-2 text-xs text-[var(--fy-text)]">

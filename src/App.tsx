@@ -18,6 +18,7 @@ import { Deudas } from "@/pages/Deudas";
 import { Ahorros } from "@/pages/Ahorros";
 import { Perfil } from "@/pages/Perfil";
 import { Admin } from "@/pages/Admin";
+import { Ayuda } from "@/pages/Ayuda";
 
 const readHash = (): PageId => {
   const h = location.hash.replace("#/", "").replace("#", "");
@@ -122,6 +123,8 @@ function Shell() {
       <Ahorros />
     ) : effectivePage === "admin" ? (
       <Admin />
+    ) : effectivePage === "ayuda" ? (
+      <Ayuda go={go} />
     ) : (
       <Perfil go={go} />
     );

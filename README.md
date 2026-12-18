@@ -46,6 +46,11 @@ npm run dev
 
 Abre `http://localhost:5173`. La app arranca limpia, sin datos precargados. En local puedes registrarte con correo y contraseña (Turnstile se salta en `localhost` con `DEV_BYPASS_TURNSTILE=true`).
 
+## Manual de usuario
+
+- **Dentro de la app:** sección **Ayuda** del menú, con guía rápida de 4 pasos, explicación por pantalla, preguntas frecuentes y atajos.
+- **En el repositorio:** [docs/MANUAL_DE_USUARIO.md](docs/MANUAL_DE_USUARIO.md), con el manual completo paso a paso.
+
 ## Cuentas, roles y acceso
 
 - **Registro con correo y contraseña** o **inicio de sesión con Google** (opcional, se activa con `GOOGLE_CLIENT_ID`).
@@ -55,7 +60,8 @@ Abre `http://localhost:5173`. La app arranca limpia, sin datos precargados. En l
   - `editor`: usa la app y edita su presupuesto.
   - `viewer`: solo lectura de su presupuesto.
 - **Opciones avanzadas (MCP/IA):** cada usuario necesita que un administrador apruebe sus opciones avanzadas para ver el endpoint y crear tokens MCP (máximo 5 activos). El administrador las tiene aprobadas siempre.
-- **Anti-bots:** en producción el registro e inicio de sesión con correo exigen Cloudflare Turnstile (`TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`); si faltan, la ruta responde `503` (falla cerrado). Además hay límite de intentos por IP/correo, un campo honeypot y verificación de los tokens de Google.
+- **Anti-bots:** el registro e inicio de sesión con correo muestran un **código de seguridad matemático** (por ejemplo, «¿Cuánto es 2 + 8?») generado en el Worker, de un solo uso y con vencimiento de 10 minutos. En producción se exige además Cloudflare Turnstile (`TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`); si faltan, la ruta responde `503` (falla cerrado). También hay límite de intentos por IP/correo, un campo honeypot y verificación de los tokens de Google.
+- **Contraseña:** el campo de contraseña incluye un botón (icono de ojo) para mostrarla u ocultarla.
 - **Sesiones:** cookie `HttpOnly`, `SameSite=Lax`, segura en HTTPS, con duración de 30 días.
 
 ### Variables de entorno (`.dev.vars` en local / `wrangler secret put` en producción)

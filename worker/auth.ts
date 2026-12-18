@@ -163,10 +163,35 @@ export function isLocalHost(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
 }
 
+/* ───────────── Reto matemático anti-bots ───────────── */
+
+export const CAPTCHA_TTL_MS = 10 * 60 * 1000;
+
+export interface CaptchaChallenge {
+  id: string;
+  /** Pregunta visible, p. ej. «¿Cuánto es 2 + 8?». */
+  question: string;
+  answer: number;
+}
+
+/** Genera una suma o resta sencilla con resultado no negativo. */
+export function makeCaptcha(): CaptchaChallenge {
+  const rnd = (max: number) => crypto.getRandomValues(new Uint32Array(1))[0]! % max;
+  const a = 2 + rnd(14); // 2..15
+  const b = 1 + rnd(9); // 1..9
+  const id = crypto.randomUUID();
+  if (rnd(2) === 0) return { id, question: `¿Cuánto es ${a} + ${b}?`, answer: a + b };
+  const hi = Math.max(a, b);
+  const lo = Math.min(a, b);
+  return { id, question: `¿Cuánto es ${hi} − ${lo}?`, answer: hi - lo };
+}
+
 export const registerSchema = z.object({
   name: z.string().trim().min(1, "Escribe tu nombre.").max(80),
   email: z.email("Correo no válido.").max(254),
   password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres.").max(200),
+  captchaId: z.string().min(1, "Completa el código de seguridad.").max(100),
+  captchaAnswer: z.number().int("Responde el código de seguridad con un número entero.").min(0).max(1000),
   turnstileToken: z.string().max(4096).optional(),
   /** Honeypot: los humanos lo dejan vacío; los bots suelen rellenarlo. */
   website: z.string().max(200).optional(),
@@ -175,6 +200,8 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   email: z.email("Correo no válido.").max(254),
   password: z.string().min(1, "Escribe tu contraseña.").max(200),
+  captchaId: z.string().min(1, "Completa el código de seguridad.").max(100),
+  captchaAnswer: z.number().int("Responde el código de seguridad con un número entero.").min(0).max(1000),
   turnstileToken: z.string().max(4096).optional(),
   website: z.string().max(200).optional(),
 });
